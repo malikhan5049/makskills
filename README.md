@@ -18,10 +18,12 @@ Nothing here is forced, at three levels:
 2. **Each project consents individually.** Even with an adapter installed,
    the agent asks once per project: *"Want me to keep a retrospective record
    for this project?"* — Yes → it creates `.retro.md` and starts the ritual.
-   No → it marks the choice in the same file (`<!-- plan-retrospectives:
-   opted out … -->`) and never asks again, never records.
+   No (or no answer) → it marks the choice in the same file (`<!-- 
+   plan-retrospectives: opted out … -->`) and never asks again, never records.
 3. **Commit it or keep it personal.** A per-project install is committed, so
    teammates and CI get the same ritual; a global install is yours alone.
+4. **Re-enabling is possible.** Removing the opted-out marker line (or
+   deleting `.retro.md`) resets the gate, so the agent asks again.
 
 ## Quick install table
 
@@ -37,7 +39,7 @@ Verified 2026-11-24 against the sources in
 | Cursor | `adapters/cursor-rule.mdc` | User Rules in settings (no file-based global) | `.cursor/rules/plan-retrospectives.mdc` |
 | Antigravity | `adapters/AGENTS-MD-snippet.md` | append to `~/.gemini/AGENTS.md` | append to `AGENTS.md` at repo root |
 | Gemini CLI | `adapters/AGENTS-MD-snippet.md` | append to `~/.gemini/GEMINI.md` | append to `GEMINI.md` at repo root |
-| Windsurf | `adapters/windsurf-rules.md` | append to `~/.codeium/windsurf/memories/global_rules.md` (6,000-char limit) | `.windsurf/rules/plan-retrospectives.md` |
+| Windsurf | `adapters/windsurf-rules.md` | append to `~/.codeium/windsurf/memories/global_rules.md` (6,000-char limit) | `.windsurf/rules/plan-retrospectives.md` (current vendor docs prefer `.devin/rules/plan-retrospectives.md`) |
 | Cline | `adapters/cline-rules.md` | `~/Documents/Cline/Rules/plan-retrospectives.md` (Windows: `Documents\Cline\Rules\`) | `.clinerules/plan-retrospectives.md` |
 
 ## Per-agent install
@@ -65,7 +67,9 @@ Verified 2026-11-24 against the sources in
 ### Codex CLI
 
 1. Global: paste the content of `adapters/AGENTS-MD-snippet.md` at the end of
-   `~/.codex/AGENTS.md` (create the file if it does not exist).
+   `~/.codex/AGENTS.md` (create the file if it does not exist). Note: if a
+   global `~/.codex/AGENTS.override.md` exists, it takes precedence over the
+   base file — paste there instead, or the ritual silently never loads.
 2. Per-project: paste it at the end of `AGENTS.md` at the repo root and
    commit.
 3. Codex reads AGENTS.md before every run, so the ritual is standing law:
@@ -117,15 +121,16 @@ Verified 2026-11-24 against the sources in
 
 ### Windsurf
 
-1. Per-project: copy `adapters/windsurf-rules.md` to
-   `.windsurf/rules/plan-retrospectives.md` and commit. The
-   `trigger: always_on` frontmatter keeps it always loaded.
-2. Alternative for newer Windsurf/Devin builds: the same file in
-   `.devin/rules/plan-retrospectives.md`.
+1. Per-project (primary): copy `adapters/windsurf-rules.md` to
+   `.devin/rules/plan-retrospectives.md` and commit — current vendor docs
+   prefer this directory for new setups.
+2. Alternative: the same file in `.windsurf/rules/plan-retrospectives.md`
+   (documented fallback for existing setups). The `trigger: always_on`
+   frontmatter keeps it always loaded either way.
 3. Global: paste the adapter's body into
    `~/.codeium/windsurf/memories/global_rules.md` — that file is capped at
-   6,000 characters, and the ritual text fits, but adding other content
-   alongside it may not.
+   6,000 characters and the ritual text fits, but adding other content
+   alongside it may not; workspace rule files are capped at 12,000.
 
 ### Cline
 
@@ -173,10 +178,10 @@ ritual never creates a second file). Newest entries first:
 
 - The agent keeps the **3** newest entries in the main list and moves older
   ones under an `## Archive` heading at the bottom of the file. Entries are
-  never deleted.
-- A file whose entire first line is `<!-- plan-retrospectives: opted out
+  never deleted. `Plan <n>` is numbered: highest existing plan number + 1.
+- A file that **contains** the marker `<!-- plan-retrospectives: opted out
   YYYY-MM-DD -->` means the project declined: the agent never asks again and
-  never records there.
+  never records there. Removing the marker line resets the gate.
 
 ## Maintenance rule
 
@@ -185,7 +190,9 @@ propagate the text verbatim to every file in [`adapters/`](adapters/) — no
 adapter may paraphrase, shorten, or extend it. The only adapter-specific text
 is `adapters/SKILL.md`'s frontmatter (name and description, which is the
 trigger mechanism for skill-matched agents) and each adapter's own top
-heading line.
+heading line. Note: snippet/rule adapters keep the ritual's `##` heading
+levels verbatim, so the block nests flat when appended into a larger file —
+intentional; byte-sync outranks heading styling.
 
 ## License
 

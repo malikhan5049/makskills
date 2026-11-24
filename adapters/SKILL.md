@@ -78,7 +78,8 @@ and this work's slug, update it in place instead of adding a second entry:
 ```
 
 Ask the user the three questions in their own words when the work did not
-make them obvious. Keep entries terse: one bullet per item, no essays.
+make them obvious. Keep entries terse: one bullet per item, no essays. `n` is
+the highest existing plan number in the file plus 1.
 
 ## 6. Rotation rule
 
