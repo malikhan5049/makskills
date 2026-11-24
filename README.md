@@ -1,0 +1,192 @@
+# plan-retrospectives
+
+An opt-in retrospective ritual for AI coding agents. At the end of every plan,
+the agent records what went well, what to keep doing, and what to stop doing.
+At the start of the next plan, those lessons are read back and applied as
+guidelines. The record is one markdown file in your project; the ritual is
+markdown files here — no code, no dependencies, no build step. Install is
+copy one file into your agent's instructions location.
+
+Works with or without a planning framework (superpowers, or none).
+
+## How opt-in works
+
+Nothing here is forced, at three levels:
+
+1. **Installing the adapter is the decision.** No adapter installed → nothing
+   retro-related ever happens.
+2. **Each project consents individually.** Even with an adapter installed,
+   the agent asks once per project: *"Want me to keep a retrospective record
+   for this project?"* — Yes → it creates `.retro.md` and starts the ritual.
+   No → it marks the choice in the same file (`<!-- plan-retrospectives:
+   opted out … -->`) and never asks again, never records.
+3. **Commit it or keep it personal.** A per-project install is committed, so
+   teammates and CI get the same ritual; a global install is yours alone.
+
+## Quick install table
+
+Verified 2026-11-24 against the sources in
+[`docs/research/agent-instructions-2026-11-24.md`](docs/research/agent-instructions-2026-11-24.md).
+
+| Agent | Adapter file | Global destination | Per-project destination |
+|---|---|---|---|
+| Claude Code | `adapters/SKILL.md` | `~/.claude/skills/plan-retrospectives/SKILL.md` | `.claude/skills/plan-retrospectives/SKILL.md` |
+| OpenCode | `adapters/SKILL.md` | `~/.config/opencode/skills/plan-retrospectives/SKILL.md` | `.opencode/skills/plan-retrospectives/SKILL.md` |
+| Codex CLI | `adapters/AGENTS-MD-snippet.md` | append to `~/.codex/AGENTS.md` | append to `AGENTS.md` at repo root |
+| GitHub Copilot | `adapters/copilot-instructions.md` | append to `~/.copilot/copilot-instructions.md` | append to `.github/copilot-instructions.md` |
+| Cursor | `adapters/cursor-rule.mdc` | User Rules in settings (no file-based global) | `.cursor/rules/plan-retrospectives.mdc` |
+| Antigravity | `adapters/AGENTS-MD-snippet.md` | append to `~/.gemini/AGENTS.md` | append to `AGENTS.md` at repo root |
+| Gemini CLI | `adapters/AGENTS-MD-snippet.md` | append to `~/.gemini/GEMINI.md` | append to `GEMINI.md` at repo root |
+| Windsurf | `adapters/windsurf-rules.md` | append to `~/.codeium/windsurf/memories/global_rules.md` (6,000-char limit) | `.windsurf/rules/plan-retrospectives.md` |
+| Cline | `adapters/cline-rules.md` | `~/Documents/Cline/Rules/plan-retrospectives.md` (Windows: `Documents\Cline\Rules\`) | `.clinerules/plan-retrospectives.md` |
+
+## Per-agent install
+
+### Claude Code
+
+1. Global (all your projects): copy `adapters/SKILL.md` to
+   `~/.claude/skills/plan-retrospectives/SKILL.md`.
+2. Per-project (committed, shared with the team): copy it to
+   `.claude/skills/plan-retrospectives/SKILL.md` and commit.
+3. From then on, the skill's description routes it: Claude injects past
+   lessons before any design or task breakdown, and records an entry when
+   verified work completes.
+
+### OpenCode
+
+1. Global: copy `adapters/SKILL.md` to
+   `~/.config/opencode/skills/plan-retrospectives/SKILL.md` (plural `skills`
+   — the singular path is ignored).
+2. Per-project: copy it to `.opencode/skills/plan-retrospectives/SKILL.md`
+   and commit. OpenCode also reads `.claude/skills/` and `.agents/skills/`,
+   so any of those locations work the same way.
+3. Behavior is identical to Claude Code's (same skill format).
+
+### Codex CLI
+
+1. Global: paste the content of `adapters/AGENTS-MD-snippet.md` at the end of
+   `~/.codex/AGENTS.md` (create the file if it does not exist).
+2. Per-project: paste it at the end of `AGENTS.md` at the repo root and
+   commit.
+3. Codex reads AGENTS.md before every run, so the ritual is standing law:
+   the agent reads `.retro.md` before designing or planning, and records
+   after verified completion.
+
+### GitHub Copilot
+
+1. Global: paste the content of `adapters/copilot-instructions.md` at the end
+   of `~/.copilot/copilot-instructions.md`.
+2. Per-project (primary): paste it at the end of
+   `.github/copilot-instructions.md` and commit.
+3. Per-project (alternative): copy it to
+   `.github/instructions/plan-retrospectives.instructions.md` and add an
+   `applyTo` frontmatter value of `"**"` so it is always included.
+4. Copilot also honors a repo-root `AGENTS.md`, so the AGENTS.md snippet is
+   an equally valid per-project channel.
+
+### Cursor
+
+1. Per-project: copy `adapters/cursor-rule.mdc` to
+   `.cursor/rules/plan-retrospectives.mdc` and commit. The file's
+   `alwaysApply: true` frontmatter puts the ritual in every session.
+2. Global: Cursor's official global channel is User Rules in settings
+   (Customize → Rules); paste the adapter's body there. A file-based global
+   `~/.cursor/rules/` is seen in the wild but not officially documented.
+3. Cursor also reads a plain root `AGENTS.md` if you prefer that channel
+   (use the AGENTS.md snippet).
+
+### Antigravity
+
+1. Global: paste the content of `adapters/AGENTS-MD-snippet.md` at the end of
+   `~/.gemini/AGENTS.md` (or drop the file into
+   `~/.gemini/config/rules/`).
+2. Per-project: paste it at the end of `AGENTS.md` at the repo root and
+   commit, or copy it to `.agents/rules/plan-retrospectives.md`.
+3. Antigravity also supports the Agent Skills standard (SKILL.md) if you
+   prefer skill-matched activation; the rules file is the simpler,
+   always-on channel.
+
+### Gemini CLI
+
+1. Global: paste the content of `adapters/AGENTS-MD-snippet.md` at the end of
+   `~/.gemini/GEMINI.md` (create the file if it does not exist).
+2. Per-project: paste it at the end of `GEMINI.md` at the repo root and
+   commit.
+3. Gemini CLI concatenates the hierarchy into memory with every prompt, so
+   the ritual is always in context. Run `/memory refresh` after installing.
+
+### Windsurf
+
+1. Per-project: copy `adapters/windsurf-rules.md` to
+   `.windsurf/rules/plan-retrospectives.md` and commit. The
+   `trigger: always_on` frontmatter keeps it always loaded.
+2. Alternative for newer Windsurf/Devin builds: the same file in
+   `.devin/rules/plan-retrospectives.md`.
+3. Global: paste the adapter's body into
+   `~/.codeium/windsurf/memories/global_rules.md` — that file is capped at
+   6,000 characters, and the ritual text fits, but adding other content
+   alongside it may not.
+
+### Cline
+
+1. Per-project: copy `adapters/cline-rules.md` to
+   `.clinerules/plan-retrospectives.md` and commit (`.cline/rules/` works
+   too).
+2. Global: copy the file into `Documents\Cline\Rules\` on Windows or
+   `~/Documents/Cline/Rules/` on macOS/Linux.
+3. Cline appends enabled rule files to its system prompt, so the ritual is
+   standing law for every task.
+
+## Using it with superpowers
+
+Nothing to configure. When a planning framework is present (superpowers or
+any structured planning skill), the ritual anchors to it: the injection
+happens before the plan is written, and the retrospective entry is recorded
+as the plan's final task, committed alongside the plan's own work. Without a
+framework, the same triggers fire on any multi-step design or build work.
+
+## The data file
+
+One file per project: `.retro.md` at the root (or
+`docs/superpowers/retrospectives.md` if the project already has one — the
+ritual never creates a second file). Newest entries first:
+
+```markdown
+# Retrospectives
+
+## 2026-11-24 · Plan 3 · gateway-websocket
+
+**Headline:** WebSocket layer landed without touching the existing HTTP handlers.
+
+**Went well:**
+- TDD loop caught the reconnect race before it shipped
+
+**Continue:**
+- Writing the failing integration test first
+
+**Stop:**
+- Editing the JDL by hand instead of regenerating
+
+## 2026-11-20 · Plan 2 · ci-speed
+…
+```
+
+- The agent keeps the **3** newest entries in the main list and moves older
+  ones under an `## Archive` heading at the bottom of the file. Entries are
+  never deleted.
+- A file whose entire first line is `<!-- plan-retrospectives: opted out
+  YYYY-MM-DD -->` means the project declined: the agent never asks again and
+  never records there.
+
+## Maintenance rule
+
+[`retro.md`](retro.md) is the canonical ritual. Change it there first, then
+propagate the text verbatim to every file in [`adapters/`](adapters/) — no
+adapter may paraphrase, shorten, or extend it. The only adapter-specific text
+is `adapters/SKILL.md`'s frontmatter (name and description, which is the
+trigger mechanism for skill-matched agents) and each adapter's own top
+heading line.
+
+## License
+
+MIT — see [LICENSE](LICENSE).
