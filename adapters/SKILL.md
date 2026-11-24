@@ -31,11 +31,13 @@ retrospective file, ask the user once:
 
 - **Yes** → create the file (see §3) with a `# Retrospectives` heading, then
   record the entry.
-- **No** → create the file with this line as its entire first line:
-  `<!-- plan-retrospectives: opted out YYYY-MM-DD -->` (today's date). Never
-  ask again in this project. Never record in it.
+- **No, or no answer** → create the file with this line as its entire first
+  line: `<!-- plan-retrospectives: opted out YYYY-MM-DD -->` (today's date).
+  Never ask again in this project. Never record in it.
 - **File already exists** → consent is already given or already declined:
-  opted-out marker present → do nothing, ever; otherwise proceed silently.
+  marker present → do nothing, ever; entries in this ritual's format →
+  proceed silently. Neither marker nor entries → ask the question above
+  before your first write, then treat the answer as above.
 
 Never ask twice. Silence is respected permanently.
 
@@ -44,17 +46,21 @@ Never ask twice. Silence is respected permanently.
 - Default: `.retro.md` at the project root.
 - Exception: if `docs/superpowers/retrospectives.md` already exists, use it
   instead. Never create a second data file in a project that has one.
+- When writing to an existing file, use this ritual's template for new
+  entries and never modify existing entries.
 
 ## 4. Injection rule
 
 At plan start, after reading the file, apply each open Continue/Stop item as
 a guideline for the coming work. Name the items you are applying. If the file
-has no open items, move on without comment.
+has no open items, move on without comment. Open items are the bullets in the
+main-list entries the rotation rule keeps (Archive is reference only).
 
 ## 5. Recording rule
 
 At plan end, append **one** entry at the top of the main list, newest first,
-using exactly this shape:
+using exactly this shape. If the newest entry already matches today's date
+and this work's slug, update it in place instead of adding a second entry:
 
 ```markdown
 ## YYYY-MM-DD · Plan <n | Ad-hoc> · <short-slug>
