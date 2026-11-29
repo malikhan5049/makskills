@@ -5,10 +5,11 @@ down. This ritual fixes that. When a piece of work finishes, the agent records
 what went well, what to keep doing, and what to stop doing. Right after the
 record, those observations are analysed into standing lessons, and a lesson
 that keeps recurring is promoted — with human approval — into something the
-project always loads: an instruction file, a skill or harness config, a
-dependency, or repo-local environment config. The record lives in a small set
-of markdown files in the project; the ritual itself lives here and works with
-any coding agent, with or without a planning framework.
+project always loads: a repo-local `AGENTS.md` rule, a repo-local `.opencode/`
+skill, agent, command, plugin, or setting, or a repo-local environment or MCP
+config entry. The record lives in a small set of markdown files in the
+project; the ritual itself lives here and works with any coding agent, with or
+without a planning framework.
 
 ## 1. When this applies
 
@@ -137,8 +138,10 @@ A lesson in the file looks like this:
 - **Statuses.** `candidate`, `ready`, `deferred`, `materialized`, and
   `archived`. A `candidate` becomes `ready` when `count >= threshold` **and**
   a valid target exists; a lesson past its threshold without a valid target
-  stays `candidate`. An approved lesson becomes `materialized`; an unapproved
-  one becomes `deferred` and keeps accumulating count.
+  stays `candidate`. An unapproved lesson becomes `deferred` and keeps
+  accumulating count. An approved lesson stays `ready` through design and
+  implementation, and becomes `materialized` only when its reviewed patch is
+  verified.
 - **Slots.** `candidate`, `ready`, and `deferred` share a maximum of **5**
   active slots. `materialized` and `archived` sit outside the slot count as
   history.
@@ -210,9 +213,9 @@ it is not re-mined.
 
 ## 10. File layout and retention
 
-- **Default main file:** `docs/superpowers/retrospectives.md`. If
-  `.retro.md` already exists at the project root, use it instead. Keep one
-  main file per project.
+- **Default main file:** `.retro.md` at the project root. If
+  `docs/superpowers/retrospectives.md` already exists, use it instead. Never
+  create a second data file in a project that has one.
 - **Archive file:** `docs/superpowers/retrospectives-archive.md`. This is the
   single deliberate exception to "never create a second data file": the
   archive file exists because retention and lesson history need somewhere to
@@ -240,7 +243,8 @@ template for new entries without modifying existing ones.
 ## 11. Portability
 
 This ritual is one text. Every published copy of it carries this body
-verbatim; only the surrounding heading and any skill frontmatter may differ.
-Byte-sync outranks harness capability differences: harnesses without sub-agent
-support are out of scope for executing §8, and no capability-specific fallback
-text is added for them.
+verbatim; only each adapter's own heading line may differ, and in
+`adapters/SKILL.md` only the frontmatter fields `name` and `description` may
+differ. Byte-sync outranks harness capability differences: harnesses without
+sub-agent support are out of scope for executing §8, and no
+capability-specific fallback text is added for them.
