@@ -1,35 +1,40 @@
 ---
 name: plan-retrospectives
-description: Use when starting or finishing any multi-step design, planning, or build work — injects past lessons before planning and records a retrospective after completion. Reads the project's retrospective file (what went well / what to continue / what to stop) and applies it as guidelines before any design or task breakdown; asks once per project whether to keep the record, records one terse entry when work is done and verified.
+description: Use at the end of any multi-step work - records a retrospective, analyzes unmarked evidence into standing lessons, requests one batched approval, and implements materialized lessons through sub-agents.
 ---
 
 # Plan retrospectives
 
 Every team of one learns the same lesson twice because nothing was written
-down. This ritual fixes that: when a piece of work finishes, the agent records
-what went well, what to keep doing, and what to stop doing. When the next
-piece of work begins, those lessons are read back and applied as guidelines.
-The record lives in one markdown file in the project; the ritual itself lives
-here and works with any coding agent, with or without a planning framework.
+down. This ritual fixes that. When a piece of work finishes, the agent records
+what went well, what to keep doing, and what to stop doing. Right after the
+record, those observations are analysed into standing lessons, and a lesson
+that keeps recurring is promoted — with human approval — into something the
+project always loads: a repo-local `AGENTS.md` rule, a repo-local `.opencode/`
+skill, agent, command, plugin, or setting, or a repo-local environment or MCP
+config entry. The record lives in a small set of markdown files in the
+project; the ritual itself lives here and works with any coding agent, with or
+without a planning framework.
 
 ## 1. When this applies
 
-- **Plan start** — Before you design, plan, or build anything that takes more
-  than trivial steps — before producing any design document or task
-  breakdown — read the project's retrospective file and apply every open
-  Continue/Stop item as guidelines for the coming work.
-- **Plan end** — When a piece of work is done and verified, before you report
-  completion, record one retrospective entry.
+- **Session end** — when a piece of work is done and verified, and before you
+  report completion. This is the only moment the ritual runs. Nothing is read
+  or applied at the start of a session or a plan, so the ritual never shapes
+  work in advance; it turns finished work into durable lessons.
+- **Analysis** — immediately after the entry from that session end is appended.
+- **Approval** — once, in a single batched message at the end of the agent
+  session that wrote the entry.
 
 ## 2. Consent gate (always first)
 
-The first time you reach a plan-start or plan-end moment in a project with no
+The first time you reach a session-end moment in a project with no
 retrospective file, ask the user once:
 
 > Want me to keep a retrospective record for this project? (what went well /
-> what to continue / what to stop, applied to future plans)
+> what to continue / what to stop, carried into future plans)
 
-- **Yes** → create the file (see §3) with a `# Retrospectives` heading, then
+- **Yes** → create the file (see §10) with a `# Retrospectives` heading, then
   record the entry.
 - **No, or no answer** → create the file with this line as its entire first
   line: `<!-- plan-retrospectives: opted out YYYY-MM-DD -->` (today's date).
@@ -41,26 +46,11 @@ retrospective file, ask the user once:
 
 Never ask twice. Silence is respected permanently.
 
-## 3. File location
+## 3. Recording rule
 
-- Default: `.retro.md` at the project root.
-- Exception: if `docs/superpowers/retrospectives.md` already exists, use it
-  instead. Never create a second data file in a project that has one.
-- When writing to an existing file, use this ritual's template for new
-  entries and never modify existing entries.
-
-## 4. Injection rule
-
-At plan start, after reading the file, apply each open Continue/Stop item as
-a guideline for the coming work. Name the items you are applying. If the file
-has no open items, move on without comment. Open items are the bullets in the
-main-list entries the rotation rule keeps (Archive is reference only).
-
-## 5. Recording rule
-
-At plan end, append **one** entry at the top of the main list, newest first,
-using exactly this shape. If the newest entry already matches today's date
-and this work's slug, update it in place instead of adding a second entry:
+At session end, prepend **one** entry at the top of the main list, newest
+first, using exactly this shape. If the newest entry already matches today's
+date and this work's slug, update it in place instead of adding a second entry:
 
 ```markdown
 ## YYYY-MM-DD · Plan <n | Ad-hoc> · <short-slug>
@@ -79,15 +69,187 @@ and this work's slug, update it in place instead of adding a second entry:
 
 Ask the user the three questions in their own words when the work did not
 make them obvious. Keep entries terse: one bullet per item, no essays. `n` is
-the highest existing plan number in the file plus 1.
+the highest existing plan number in the file plus 1. Existing entries are
+never edited, and no entry is ever deleted.
 
-## 6. Rotation rule
+## 4. Analysis rule
 
-Keep the **3** newest entries in the main list. Move older ones under an
-`## Archive` heading at the bottom of the same file. Never delete entries.
+Analysis runs immediately after each new entry is appended, performed by the
+orchestrator itself rather than by a sub-agent.
 
-## 7. Advisory note (non-normative)
+- **Scan each entry once.** A retro entry is scanned exactly once — when it is
+  appended, or when it first enters the corpus during backfill or migration.
+  Entries that have already been scanned are never rescanned.
+- **Match unmarked bullets by meaning.** At that scan, every bullet of the
+  entry that is not already marked materialized is compared, by meaning
+  rather than by exact wording, against the slugs and statements of the
+  current lesson set, including archived lessons. Record as a source link
+  every bullet that contributes to a lesson.
+- **One count per entry.** A distinct lesson matched by an entry receives
+  exactly one count from that entry, even when several bullets of the entry
+  express it. A bullet that contributed to two lessons stays analyzable for
+  the other one.
+- **Match transparently.** Every match is written onto the lesson as a source
+  link, identified by a stable hash of entry heading plus section (Went well /
+  Continue / Stop) plus the whitespace-normalized bullet text. No visible IDs
+  are added to entries.
+- **Counts come from new entries only.** Recurrence is what promotes a lesson;
+  an archived lesson revives when a newly scanned entry matches its slug,
+  keeping its old count and gaining that entry's one count.
+- **Materialized lessons are recognized, not re-mined.** A future entry that
+  expresses an already materialized lesson is identified by slug and otherwise
+  ignored.
 
-If a planning framework or skill is present (for example a structured
-planning skill), inject before invoking it, and record as the plan's final
-task, committed alongside the plan's own work.
+Analysis is idempotent: the same corpus scanned twice yields the same set of
+lessons and counts.
+
+## 5. Lesson model
+
+Each standing lesson carries seven semantic fields:
+
+| Field | Meaning |
+| --- | --- |
+| `statement` | One terse, behavioural, plan-agnostic sentence ("we do X when Y"). |
+| `slug` | Stable identifier assigned on first sighting; reused across entries and archives. |
+| `source_ids` | Hashes of the contributing bullets, one per lesson-bullet link. |
+| `count` | Number of distinct retro entries that have contributed evidence. |
+| `threshold` | Count at which the lesson becomes `ready`; default `2`. |
+| `status` | `candidate`, `ready`, `deferred`, `materialized`, or `archived`. |
+| `target` | Always-loaded destination. May be empty for a `candidate`; required for `ready`. |
+
+A small non-semantic `meta` block is permitted for bookkeeping the behaviours
+require: `first_seen`, `implementation_ref`, `notes`, and per-link state on
+each `source_ids` entry (`open` / `materialized`). These keys carry
+bookkeeping only and add no lesson semantics.
+
+A lesson in the file looks like this:
+
+```markdown
+### <slug>
+
+- **Statement:** <one behavioural sentence>
+- **Count:** 1 / threshold 2
+- **Status:** candidate
+- **Target:** <destination, or empty>
+- **Sources:** <entry heading · section · bullet hash>
+- **Meta:** first_seen YYYY-MM-DD · notes · link state
+```
+
+## 6. Thresholds, statuses, and slots
+
+- **Threshold.** Default `2`, proposed by the agent when the lesson is first
+  recorded. The user may override it in the session-end approval message, and
+  the new value persists.
+- **Statuses.** `candidate`, `ready`, `deferred`, `materialized`, and
+  `archived`. A `candidate` becomes `ready` when `count >= threshold` **and**
+  a valid target exists; a lesson past its threshold without a valid target
+  stays `candidate`. An unapproved lesson becomes `deferred` and keeps
+  accumulating count. An approved lesson stays `ready` through design and
+  implementation, and becomes `materialized` only when its reviewed patch is
+  verified.
+- **Slots.** `candidate`, `ready`, and `deferred` share a maximum of **5**
+  active slots. `materialized` and `archived` sit outside the slot count as
+  history.
+- **Eviction.** When a new candidate needs a slot and all five are occupied,
+  evict the lowest-count `candidate` first, then the lowest-count `deferred`;
+  ties go to the lesson with the earliest `meta.first_seen`. Evicted lessons
+  become `archived` with their count intact and move to the archive file.
+  Backfill overflow follows the same rule.
+- **Ready is never evicted.** If all five slots hold `ready` lessons, the
+  incoming candidate or revived lesson is archived immediately instead of
+  demoting a ready lesson, so the cap never exceeds five.
+- **Archived lessons stay in the corpus.** They live in the archive file but
+  are still matched against newly scanned entries. A match revives the lesson
+  with its old count; if all slots are full with ready lessons, it stays
+  archived.
+
+## 7. Approval at session end
+
+At the end of the agent session, send one batched message listing every lesson
+that became `ready`, each with its statement, count, threshold, target, and
+source bullets. The user may approve, defer, adjust a threshold, or decline.
+
+- **Silence, deferral, or no answer means no implementation.** The lesson moves
+  to `deferred`, persists in the file with its count, and is included in the
+  next session-end batch.
+- **Approval is not authorization to build.** Every approved lesson, however
+  trivial, gets its own separate design approval through the normal
+  brainstorming and design-doc gate before any file changes.
+- **Never implement without approval.** Nothing is applied automatically from
+  the recording or analysis step.
+
+## 8. Implementation workflow
+
+1. After design approval, a `@medium` implementer builds the change in its own
+   branch and worktree.
+2. A separate `@medium` reviewer with fresh context verifies the patch against
+   the approved design.
+3. If design is rejected or review fails, the lesson returns to `ready` with a
+   note in `meta.notes`, and its source bullets stay unmarked.
+4. If review passes, the orchestrator applies the reviewed patch onto that
+   branch without a third approval. "Automatic" means no third approval — not
+   a push or merge to `main` / `master`.
+5. Retro bookkeeping — status change, source-link marking, section move —
+   travels in the same branch and pull request as the target change. Rebase
+   onto the latest base before opening the PR; merging follows the normal pull
+   request flow.
+6. Each lesson implementation gets its own branch and pull request in the
+   affected repo. Never push directly to `main` / `master`.
+
+## 9. Materialization targets
+
+Allowed destinations are repo-local only:
+
+- `AGENTS.md` files, at the root or per service where applicable.
+- Anything under a repo-local `.opencode/`: skills, agents, commands, config,
+  plugins, and MCP server settings.
+- Repo-local environment files: `.env.example`, env templates, config keys,
+  and non-secret variable names.
+- OpenCode environment config and MCP server `env` blocks, when repo-local.
+
+Not allowed: user-global `~/.opencode` or `~/.config`, global npm/apt/brew
+installs, system services, secret values, real `.env` values, or changes to
+files outside the repo.
+
+When implementation is verified, mark only the specific lesson-bullet links
+that produced the lesson. Materialized lessons move to `## Materialized
+lessons` with their `meta.implementation_ref`, and their evidence is closed so
+it is not re-mined.
+
+## 10. File layout and retention
+
+- **Default main file:** `.retro.md` at the project root. If
+  `docs/superpowers/retrospectives.md` already exists, use it instead. Never
+  create a second data file in a project that has one.
+- **Archive file:** `docs/superpowers/retrospectives-archive.md`. This is the
+  single deliberate exception to "never create a second data file": the
+  archive file exists because retention and lesson history need somewhere to
+  live outside the main file.
+
+Main file sections, in order:
+
+1. `## Standing lessons` — at most 5 active lessons, strongest and oldest
+   first.
+2. `## Materialized lessons` — completed lessons with
+   `meta.implementation_ref`.
+3. Retro entries — newest first, template unchanged. Keep the **3 newest**
+   entries in the main list; older entries move to the archive file. No
+   `## Archive` section remains in the main file.
+
+Archive file sections, in order:
+
+1. Archived retro entries, newest first.
+2. `## Archived lessons` — evicted lessons with their counts.
+
+Migration moves any existing `## Archive` entries into the archive file.
+Nothing is deleted, and when writing to an existing file use this ritual's
+template for new entries without modifying existing ones.
+
+## 11. Portability
+
+This ritual is one text. Every published copy of it carries this body
+verbatim; only each adapter's own heading line may differ, and in
+`adapters/SKILL.md` only the frontmatter fields `name` and `description` may
+differ. Byte-sync outranks harness capability differences: harnesses without
+sub-agent support are out of scope for executing §8, and no
+capability-specific fallback text is added for them.
