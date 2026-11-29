@@ -1,6 +1,6 @@
 ---
 name: plan-retrospectives
-description: Use at the end of any multi-step work - records a retrospective, analyzes unmarked evidence into standing lessons, requests one batched approval, and implements materialized lessons through sub-agents.
+description: Use at the end of any multi-step work — records a retrospective, analyses unmarked evidence into standing lessons, requests one batched approval, and implements approved lessons through sub-agents.
 ---
 
 # Plan retrospectives
@@ -70,7 +70,8 @@ date and this work's slug, update it in place instead of adding a second entry:
 Ask the user the three questions in their own words when the work did not
 make them obvious. Keep entries terse: one bullet per item, no essays. `n` is
 the highest existing plan number in the file plus 1. Existing entries are
-never edited, and no entry is ever deleted.
+never edited after the session that wrote them — the in-place update above is
+the only exception — and no entry is ever deleted.
 
 ## 4. Analysis rule
 
@@ -100,8 +101,13 @@ orchestrator itself rather than by a sub-agent.
   expresses an already materialized lesson is identified by slug and otherwise
   ignored.
 
-Analysis is idempotent: the same corpus scanned twice yields the same set of
-lessons and counts.
+Analysis is deterministic: the same corpus always yields the same set of
+lessons and counts. Determinism does not license rescans — each entry is still
+scanned exactly once, as above.
+
+The exact normalization behind each `source_id` is pinned in a comment at the
+top of the retro data file and must be applied before any bullet is linked or
+counted.
 
 ## 5. Lesson model
 
@@ -111,7 +117,7 @@ Each standing lesson carries seven semantic fields:
 | --- | --- |
 | `statement` | One terse, behavioural, plan-agnostic sentence ("we do X when Y"). |
 | `slug` | Stable identifier assigned on first sighting; reused across entries and archives. |
-| `source_ids` | Hashes of the contributing bullets, one per lesson-bullet link. |
+| `source_ids` | Hashes of the contributing bullets, one per lesson-bullet link; displayed as `**Sources:**` in lesson records. |
 | `count` | Number of distinct retro entries that have contributed evidence. |
 | `threshold` | Count at which the lesson becomes `ready`; default `2`. |
 | `status` | `candidate`, `ready`, `deferred`, `materialized`, or `archived`. |
@@ -143,21 +149,28 @@ A lesson in the file looks like this:
 - **Statuses.** `candidate`, `ready`, `deferred`, `materialized`, and
   `archived`. A `candidate` becomes `ready` when `count >= threshold` **and**
   a valid target exists; a lesson past its threshold without a valid target
-  stays `candidate`. An unapproved lesson becomes `deferred` and keeps
+  stays `candidate`, still listed in the session-end batch so the user can
+  supply or approve a `target` from §9, which the agent proposes in that same
+  batched message. An unapproved lesson becomes `deferred` and keeps
   accumulating count. An approved lesson stays `ready` through design and
   implementation, and becomes `materialized` only when its reviewed patch is
-  verified.
+  verified. A lesson already satisfied by an existing repo rule may be
+  `materialized` at any count, with `implementation_ref` naming that rule and
+  `meta.notes` recording the mapping.
 - **Slots.** `candidate`, `ready`, and `deferred` share a maximum of **5**
   active slots. `materialized` and `archived` sit outside the slot count as
   history.
 - **Eviction.** When a new candidate needs a slot and all five are occupied,
   evict the lowest-count `candidate` first, then the lowest-count `deferred`;
   ties go to the lesson with the earliest `meta.first_seen`. Evicted lessons
-  become `archived` with their count intact and move to the archive file.
-  Backfill overflow follows the same rule.
+  become `archived` with their count intact and move to the archive file;
+  counts persist for as long as a lesson stays in the archive file. Backfill
+  overflow follows the same rule.
 - **Ready is never evicted.** If all five slots hold `ready` lessons, the
   incoming candidate or revived lesson is archived immediately instead of
-  demoting a ready lesson, so the cap never exceeds five.
+  demoting a ready lesson, so the cap never exceeds five. It keeps the count
+  that triggered the attempt — a brand-new candidate archived this way keeps
+  the count of 1 from its triggering entry.
 - **Archived lessons stay in the corpus.** They live in the archive file but
   are still matched against newly scanned entries. A match revives the lesson
   with its old count; if all slots are full with ready lessons, it stays
@@ -166,12 +179,17 @@ A lesson in the file looks like this:
 ## 7. Approval at session end
 
 At the end of the agent session, send one batched message listing every lesson
-that became `ready`, each with its statement, count, threshold, target, and
-source bullets. The user may approve, defer, adjust a threshold, or decline.
+that is `ready` or `deferred`, each with its statement, count, threshold,
+target, and source bullets. The user may approve, defer, adjust a threshold, or
+decline.
 
 - **Silence, deferral, or no answer means no implementation.** The lesson moves
   to `deferred`, persists in the file with its count, and is included in the
   next session-end batch.
+- **Decline closes the lesson.** A declined lesson gets no implementation and
+  no further batch prompts: it is recorded as `archived` with the reason in
+  `meta.notes`, and later scans do not revive it unless the user explicitly
+  reopens it.
 - **Approval is not authorization to build.** Every approved lesson, however
   trivial, gets its own separate design approval through the normal
   brainstorming and design-doc gate before any file changes.
@@ -186,9 +204,9 @@ source bullets. The user may approve, defer, adjust a threshold, or decline.
    the approved design.
 3. If design is rejected or review fails, the lesson returns to `ready` with a
    note in `meta.notes`, and its source bullets stay unmarked.
-4. If review passes, the orchestrator applies the reviewed patch onto that
-   branch without a third approval. "Automatic" means no third approval — not
-   a push or merge to `main` / `master`.
+4. If review passes, the orchestrator updates retro bookkeeping on that branch
+   without a third approval. "Automatic" means no third approval — not a push
+   or merge to `main` / `master`.
 5. Retro bookkeeping — status change, source-link marking, section move —
    travels in the same branch and pull request as the target change. Rebase
    onto the latest base before opening the PR; merging follows the normal pull
@@ -228,8 +246,8 @@ it is not re-mined.
 
 Main file sections, in order:
 
-1. `## Standing lessons` — at most 5 active lessons, strongest and oldest
-   first.
+1. `## Standing lessons` — at most 5 active lessons, ordered by descending
+   `count`, ties broken by the earliest `meta.first_seen`.
 2. `## Materialized lessons` — completed lessons with
    `meta.implementation_ref`.
 3. Retro entries — newest first, template unchanged. Keep the **3 newest**
@@ -248,8 +266,9 @@ template for new entries without modifying existing ones.
 ## 11. Portability
 
 This ritual is one text. Every published copy of it carries this body
-verbatim; only each adapter's own heading line may differ, and in
-`adapters/SKILL.md` only the frontmatter fields `name` and `description` may
-differ. Byte-sync outranks harness capability differences: harnesses without
+verbatim; only each adapter's own heading line and frontmatter block may
+differ, including the keys its harness requires (`description`, `alwaysApply`,
+`trigger`) and the SKILL adapter's `name` and `description` frontmatter.
+Byte-sync outranks harness capability differences: harnesses without
 sub-agent support are out of scope for executing §8, and no
 capability-specific fallback text is added for them.

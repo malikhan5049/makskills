@@ -50,9 +50,9 @@ Verified 2026-11-24 against the sources in
    `~/.claude/skills/plan-retrospectives/SKILL.md`.
 2. Per-project (committed, shared with the team): copy it to
    `.claude/skills/plan-retrospectives/SKILL.md` and commit.
-3. From then on, the skill's description routes it: Claude injects past
-   lessons before any design or task breakdown, and records an entry when
-   verified work completes.
+3. From then on, the skill's description routes it: when verified multi-step
+   work completes, Claude records an entry, analyses the evidence into
+   standing lessons, and asks for one batched approval.
 
 ### OpenCode
 
@@ -145,10 +145,10 @@ Verified 2026-11-24 against the sources in
 ## Using it with superpowers
 
 Nothing to configure. When a planning framework is present (superpowers or
-any structured planning skill), the ritual anchors to it: the injection
-happens before the plan is written, and the retrospective entry is recorded
-as the plan's final task, committed alongside the plan's own work. Without a
-framework, the same triggers fire on any multi-step design or build work.
+any structured planning skill), the ritual anchors to it: the retrospective
+entry is recorded and analysed when the plan's own work is done and verified,
+and committed alongside that work. Without a framework, the same session-end
+trigger fires on any multi-step design or build work.
 
 ## The data file
 
