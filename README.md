@@ -154,7 +154,9 @@ framework, the same triggers fire on any multi-step design or build work.
 
 One file per project: `.retro.md` at the root (or
 `docs/superpowers/retrospectives.md` if the project already has one — the
-ritual never creates a second file). Newest entries first:
+ritual never creates a second file). Older entries and archived lessons live
+in `docs/superpowers/retrospectives-archive.md` — the single deliberate
+exception to the one-data-file convention. Newest entries first:
 
 ```markdown
 # Retrospectives
@@ -177,8 +179,9 @@ ritual never creates a second file). Newest entries first:
 ```
 
 - The agent keeps the **3** newest entries in the main list and moves older
-  ones under an `## Archive` heading at the bottom of the file. Entries are
-  never deleted. `Plan <n>` is numbered: highest existing plan number + 1.
+  ones to `docs/superpowers/retrospectives-archive.md`; no `## Archive`
+  section remains in the main file. Entries are never deleted. `Plan <n>` is
+  numbered: highest existing plan number + 1.
 - A file that **contains** the marker `<!-- plan-retrospectives: opted out
   YYYY-MM-DD -->` means the project declined: the agent never asks again and
   never records there. Removing the marker line resets the gate.
