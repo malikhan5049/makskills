@@ -77,7 +77,7 @@ Never ask twice. Silence is respected permanently.
 
 At branch end, prepend **one** entry at the top of the Retro entries section
 (the third section of the main file, §11), newest first, using exactly this
-shape. The other § 1 triggers — an explicit user request, or a branch deleted or
+shape. The other §1 triggers — an explicit user request, or a branch deleted or
 parked — record the same way. The slug is the branch name sanitised to the
 entry-slug style
 (`fix/docker-compose-runtime` → `fix-docker-compose-runtime`), so a re-run after
