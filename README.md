@@ -41,7 +41,7 @@ Verified 2026-11-24 against the sources in
 | Cursor | `adapters/cursor-rule.mdc` | User Rules in settings (no file-based global) | `.cursor/rules/plan-retrospectives.mdc` |
 | Antigravity | `adapters/AGENTS-MD-snippet.md` | append to `~/.gemini/AGENTS.md` | append to `AGENTS.md` at repo root |
 | Gemini CLI | `adapters/AGENTS-MD-snippet.md` | append to `~/.gemini/GEMINI.md` | append to `GEMINI.md` at repo root |
-| Windsurf | `adapters/windsurf-rules.md` | append to `~/.codeium/windsurf/memories/global_rules.md` (6,000-char limit) | `.windsurf/rules/plan-retrospectives.md` (current vendor docs prefer `.devin/rules/plan-retrospectives.md`) |
+| Windsurf | `adapters/windsurf-rules.md` | not installable verbatim: the global file is capped at 6,000 chars | `.devin/rules/*.md` or `.windsurf/rules/*.md`, 12,000 chars per file - the body is 19780 chars, so it must be split (see Windsurf install notes) |
 | Cline | `adapters/cline-rules.md` | `~/Documents/Cline/Rules/plan-retrospectives.md` (Windows: `Documents\Cline\Rules\`) | `.clinerules/plan-retrospectives.md` |
 
 ## Per-agent install
@@ -123,16 +123,20 @@ Verified 2026-11-24 against the sources in
 
 ### Windsurf
 
-1. Per-project (primary): copy `adapters/windsurf-rules.md` to
-   `.devin/rules/plan-retrospectives.md` and commit — current vendor docs
-   prefer this directory for new setups.
-2. Alternative: the same file in `.windsurf/rules/plan-retrospectives.md`
-   (documented fallback for existing setups). The `trigger: always_on`
-   frontmatter keeps it always loaded either way.
-3. Global: paste the adapter's body into
-   `~/.codeium/windsurf/memories/global_rules.md` — that file is capped at
-   6,000 characters and the ritual text fits, but adding other content
-   alongside it may not; workspace rule files are capped at 12,000.
+1. Per-project: the adapter body is 19780 characters, above Windsurf's
+   documented 12,000-character limit for each workspace rule file, so it
+   cannot be installed verbatim as one rule. Windsurf reads a root `AGENTS.md`
+   as an always-on rule and documents no character cap for it, so the
+   `adapters/AGENTS-MD-snippet.md` channel is the supported route;
+   alternatively split this body across several `.devin/rules/*.md` files of
+   at most 12,000 characters each. A split copy is not byte-identical to the
+   canonical body, so it is an unsupported harness workaround, not an adapter
+   install - byte-sync outranks harness capability.
+2. The `.windsurf/rules/` fallback has the same 12,000-character per-file cap
+   and the same limitation.
+3. Global: `~/.codeium/windsurf/memories/global_rules.md` is capped at 6,000
+   characters, so the ritual does not fit there either. Do not paste a trimmed
+   copy: trimming breaks the byte-identical rule.
 
 ### Cline
 
@@ -192,7 +196,7 @@ exception to the one-data-file convention. Newest entries first:
 
 [`retro.md`](retro.md) is the canonical ritual. Change it there first, then
 propagate the text verbatim to every file in [`adapters/`](adapters/) — no
-adapter may paraphrase, shorten, or extend it. The canonical body now carries the self-check section that the installed OpenCode copy already used. The only adapter-specific text
+adapter may paraphrase, shorten, or extend it. The only adapter-specific text
 is `adapters/SKILL.md`'s frontmatter (name and description, which is the
 trigger mechanism for skill-matched agents) and each adapter's own top
 heading line. Note: snippet/rule adapters keep the ritual's `##` heading

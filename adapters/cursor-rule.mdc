@@ -77,7 +77,9 @@ Never ask twice. Silence is respected permanently.
 
 At branch end, prepend **one** entry at the top of the Retro entries section
 (the third section of the main file, §11), newest first, using exactly this
-shape. The slug is the branch name sanitised to the entry-slug style
+shape. The other § 1 triggers — an explicit user request, or a branch deleted or
+parked — record the same way. The slug is the branch name sanitised to the
+entry-slug style
 (`fix/docker-compose-runtime` → `fix-docker-compose-runtime`), so a re-run after
 PR fixups updates the existing entry in place instead of adding a second; an
 in-place update removes that entry's scan marker (§5) so only its new bullets
@@ -110,8 +112,8 @@ context the supplement.
 Ask the user the three questions in their own words when the work did not
 make them obvious. Keep entries terse: one bullet per item, no essays. `n` is
 the highest existing plan number in the file plus 1. Existing entries are
-never edited after the session that wrote them — the in-place update above is
-the only exception — and no entry is ever deleted.
+never edited after the branch that produced them has ended — the in-place
+update above is the only exception — and no entry is ever deleted.
 
 ## 4. Branch-end sequence
 
@@ -120,7 +122,11 @@ reordering:
 
 1. **Commit the branch's work.** Stage everything the branch changed and commit
    it. Files that are plainly not part of the branch's work — scratch output, a
-   stray untracked file — are never swept in: stop and ask about those instead.
+   stray untracked file — are never swept in. If one is present, stop before
+   the work commit and before the push: leave the tree as it is (staged or
+   unstaged, nothing committed or pushed further), ask which paths belong to
+   the branch, and resume only after the answer. Never commit or push an
+   unrelated file just to unblock the sequence.
 2. **Record the entry** (§3), from all commits on the branch.
 3. **Analyse** (§5): write the scan marker, link unmarked bullets, update counts,
    statuses, slots and archive moves (§6, §7).
