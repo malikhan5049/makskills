@@ -34,9 +34,10 @@ Retro progress:
 ## 1. When this applies
 
 - **Branch end** — when the branch's work is verified and a pull request is
-  about to be requested. This is the only moment the ritual runs. A branch may
-  carry several tasks and sessions; it still records exactly one entry, once,
-  at this moment.
+  about to be requested. This is the default moment the ritual runs; the two
+  triggers below (explicit user request, branch deleted or parked) are its only
+  exceptions. A branch may carry several tasks and sessions; it still records
+  exactly one entry for the branch.
 - **A skill is about to open the pull request** — when any skill or harness step
   (for example `finishing-a-development-branch`) is about to open a pull
   request for this branch, run the ritual first.
@@ -81,9 +82,12 @@ shape. The slug is the branch name sanitised to the entry-slug style
 PR fixups updates the existing entry in place instead of adding a second; an
 in-place update removes that entry's scan marker (§5) so only its new bullets
 are analysed. Derive the entry from **all commits on the branch since the merge
-base** (`git log --format='%s%n%b' "$(git merge-base HEAD origin/main)..HEAD"`),
-not from the current session alone: commit subjects and bodies are the primary
-evidence, session context the supplement.
+base**: the default branch's merge base (git merge-base HEAD origin/main, or
+`git merge-base HEAD origin/master` when that is the default) or, in a repo with
+no remote, the commit the branch was cut from; then
+`git log --format='%s%n%b' "<base>..HEAD"`. Do not derive it from the current
+session alone: commit subjects and bodies are the primary evidence, session
+context the supplement.
 
 ```markdown
 ## YYYY-MM-DD · Plan <n | Ad-hoc> · <short-slug>
@@ -137,7 +141,10 @@ orchestrator itself rather than by a sub-agent.
   backfill or migration. Immediately after the scan, write an HTML comment on
   the entry: `<!-- scanned: #<hash of the entry heading> -->`. An entry
   without a marker is unscanned; an entry with one is never rescanned. The
-  marker is what makes "one count per entry" enforceable.
+  marker is what makes "one count per entry" enforceable. Bullets already
+  recorded as a source are never counted again - including after the §3
+  in-place update removes the marker - so an entry gives any lesson at most one
+  count however often it is re-analysed.
 - **Match unmarked bullets by meaning.** Every bullet of the entry that is not
   already marked materialized is compared, by meaning rather than by exact
   wording, against the slugs and statements of the current lesson set,
@@ -262,7 +269,7 @@ batched message. List, in this order: any queued lesson still unimplemented
 (overdue, §9); every lesson that is `ready`, in full — statement, count,
 threshold, target, source bullets; `deferred` lessons as a single count line;
 and every candidate past its threshold without a valid target. The user may
-approve, defer, or adjust a threshold. There is no decline in this batch.
+approve, defer, or adjust a threshold. Decline is never offered in this batch.
 
 - **Silence, deferral, or no answer means no implementation.** The lesson moves
   to `deferred`, persists in the file with its count, and is included in the
@@ -270,8 +277,9 @@ approve, defer, or adjust a threshold. There is no decline in this batch.
 - **Approval queues the lesson.** It stays `ready`, and its `meta.notes` gains
   `queued YYYY-MM-DD · <branch>`; implementation happens only after that pull
   request merges (§9).
-- **Decline closes the lesson.** A declined lesson gets no implementation and
-  no further batch prompts: it is recorded as `archived` with the reason in
+- **Decline outside the batch still closes the lesson.** If the user explicitly
+  asks to decline a lesson outside this batch, it gets no implementation and no
+  further batch prompts: it is recorded as `archived` with the reason in
   `meta.notes`, and later scans do not revive it unless the user explicitly
   reopens it.
 - **Approval is not authorization to build.** Every approved lesson, however
