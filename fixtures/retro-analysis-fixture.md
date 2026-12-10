@@ -2,8 +2,8 @@
 fixtures/retro-analysis-fixture.md
 
 FIXTURE — not a real retrospective record. This file is a manual verification
-corpus for the record-only lesson pipeline in `retro.md` (analysis rule §4,
-lesson model §5, thresholds/statuses/slots §6, file layout §10). A human or an
+corpus for the record-only lesson pipeline in `retro.md` (analysis rule §5,
+lesson model §6, thresholds/statuses/slots §7, file layout §11). A human or an
 orchestrator reads it by hand, applies the rules, and confirms every expected
 result listed here. Nothing executes this file: no script, plugin, hook or test
 runner is added with it.

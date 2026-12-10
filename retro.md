@@ -55,8 +55,8 @@ retrospective file, ask the user once:
 > Want me to keep a retrospective record for this project? (what went well /
 > what to continue / what to stop, carried into future plans)
 
-- **Yes** → create the main file (§10) with a `# Retrospectives` heading and
-  the `source_id` normalization comment (§4), then record the entry.
+- **Yes** → create the main file (§11) with a `# Retrospectives` heading and
+  the `source_id` normalization comment (§5), then record the entry.
 - **No, or no answer** → create the file with this line as its entire first
   line: `<!-- plan-retrospectives: opted out YYYY-MM-DD -->` (today's date).
   Never ask again in this project. Never record in it.
@@ -104,7 +104,25 @@ the highest existing plan number in the file plus 1. Existing entries are
 never edited after the session that wrote them — the in-place update above is
 the only exception — and no entry is ever deleted.
 
-## 4. Analysis rule
+## 4. Branch-end sequence
+
+When the trigger fires, run these steps in this order, without skipping or
+reordering:
+
+1. **Commit the branch's work.** Stage everything the branch changed and commit
+   it. Files that are plainly not part of the branch's work — scratch output, a
+   stray untracked file — are never swept in: stop and ask about those instead.
+2. **Record the entry** (§3), from all commits on the branch.
+3. **Analyse** (§5): write the scan marker, link unmarked bullets, update counts,
+   statuses, slots and archive moves (§6, §7).
+4. **Self-check** the files by reading them back (§12).
+5. **Request the batched approval** (§8); approved lessons are queued (§9).
+6. **Commit the entry as its own commit** on the same branch, after the work
+   commit. Never a separate branch, never a second pull request.
+7. **Push** the branch.
+8. **Open the pull request.** The entry ships inside it.
+
+## 5. Analysis rule
 
 Analysis runs immediately after each new entry is appended, performed by the
 orchestrator itself rather than by a sub-agent.
@@ -159,7 +177,7 @@ considered scanned when any of their bullets already appears as a source link:
 add the marker using the scan marker hash, never rescan them. If none of their bullets is linked, scan
 them now and add the marker.
 
-## 5. Lesson model
+## 6. Lesson model
 
 Each standing lesson carries seven fields:
 
@@ -191,7 +209,7 @@ A lesson in the file looks like this:
 - **Meta:** first_seen YYYY-MM-DD · notes · link state
 ```
 
-## 6. Thresholds, statuses, and slots
+## 7. Thresholds, statuses, and slots
 
 - **Threshold.** Default `2`, proposed by the agent when the lesson is first
   recorded. Raise it for a lesson that is cheap to satisfy or likely to recur
@@ -202,7 +220,7 @@ A lesson in the file looks like this:
   `archived`. A `candidate` becomes `ready` when `count >= threshold` **and**
   a valid target exists; a lesson past its threshold without a valid target
   stays `candidate`, still listed in the session-end batch so the user can
-  supply or approve a `target` from §9, which the agent proposes in that same
+  supply or approve a `target` from §10, which the agent proposes in that same
   batched message. An unapproved lesson becomes `deferred` and keeps
   accumulating count. An approved lesson stays `ready` through design and
   implementation, and becomes `materialized` only when its reviewed patch is
@@ -232,7 +250,7 @@ A lesson in the file looks like this:
   with its old count plus that entry's one count; if all slots are full with
   ready lessons, it stays archived.
 
-## 7. Approval at session end
+## 8. Approval at session end
 
 At the end of the agent session, send one batched message listing every lesson
 that is `ready` or `deferred`, every candidate past its threshold without a
@@ -254,7 +272,7 @@ bullets. The user may approve, defer, adjust a threshold, or decline.
 - **Never implement without approval.** Nothing is applied automatically from
   the recording or analysis step.
 
-## 8. Implementation workflow
+## 9. Implementation workflow
 
 1. After design approval, a medium-tier implementer subagent builds the change
    in its own branch and worktree.
@@ -270,7 +288,7 @@ bullets. The user may approve, defer, adjust a threshold, or decline.
    onto the latest base before opening the PR, and merge through the normal
    pull request flow. Never push directly to `main` / `master`.
 
-## 9. Materialization targets
+## 10. Materialization targets
 
 Allowed destinations are repo-local only:
 
@@ -289,7 +307,7 @@ When implementation is verified, mark only the specific lesson-bullet links
 that produced the lesson, move the lesson to `## Materialized lessons` with its
 `meta.implementation_ref`, and close its evidence so it is not re-mined.
 
-## 10. File layout and retention
+## 11. File layout and retention
 
 - **Main file:** `.retro.md` at the project root. If
   `docs/superpowers/retrospectives.md` already exists, use it instead. Never
@@ -322,22 +340,22 @@ template for new entries without modifying existing ones.
 main file immediately before writing and merge instead of overwriting. Never
 renumber or rewrite another session's entries.
 
-## 11. Self-check
+## 12. Self-check
 
 Before reporting the ritual complete, verify by reading the files back:
 
-- Main file sections appear in the §10 order.
+- Main file sections appear in the §11 order.
 - At most 5 active lessons and at most 3 retro entries.
 - Every retro entry has a scan marker, and every written source link resolves
   to a lesson.
 - No entry was deleted or rewritten, and no opt-out marker was overwritten.
 - No secret values were copied into any lesson target.
 
-## 12. Portability
+## 13. Portability
 
-This file is the repo-local source of truth. If a copy is published elsewhere,
-keep its body byte-identical to this one; only the heading line and the
-frontmatter may differ per harness, including the keys a harness requires
-(`description`, `alwaysApply`, `trigger`) and the SKILL adapter's `name` and
-`description`. Harnesses without sub-agent support cannot execute §8 and skip
-it; do not add capability-specific fallback text.
+This ritual is one text. Every published copy of it carries this body verbatim;
+only each adapter's own heading line and frontmatter block may differ, including
+the keys its harness requires (`description`, `alwaysApply`, `trigger`) and the
+SKILL adapter's `name` and `description` frontmatter. Byte-sync outranks harness
+capability differences: harnesses without sub-agent support are out of scope for
+executing §9, and no capability-specific fallback text is added for them.
