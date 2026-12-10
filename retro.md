@@ -1,7 +1,7 @@
 # Plan retrospectives — the canonical ritual
 
 Every team of one learns the same lesson twice because nothing was written
-down. This ritual turns finished work into durable lessons: record what went
+down. This ritual turns a branch's verified work into durable lessons: record what went
 well, what to continue, and what to stop; analyse the record into standing
 lessons; then promote a recurring lesson — with human approval — into something
 the project always loads (a repo-local `AGENTS.md` rule, a `.opencode/` skill,
@@ -9,33 +9,43 @@ agent, command, plugin, or setting, or a repo-local environment or MCP config
 entry). The record lives in a small set of markdown files in the project; the
 ritual works with any coding agent.
 
-## Session-end checklist
+## Branch-end checklist
 
 Copy this checklist and check items off as you complete them:
 
 ```
 Retro progress:
 - [ ] Consent gate resolved (§2)
+- [ ] Branch work committed; no stray files swept in (§4)
 - [ ] One entry added to the Retro entries section, newest first (§3)
-- [ ] Entry scan marker written; unmarked bullets matched once (§4)
-- [ ] Lesson counts, statuses, slots, and archive moves updated (§5, §6)
-- [ ] One batched approval message sent; silence → deferred (§7)
-- [ ] Retention applied; archive file created on first move (§10)
-- [ ] Self-check passed (§11)
+- [ ] Entry scan marker written; unmarked bullets matched once (§5)
+- [ ] Lesson counts, statuses, slots, and archive moves updated (§6, §7)
+- [ ] Self-check passed (§12)
+- [ ] One batched approval message sent; approved lessons queued (§8, §9)
+- [ ] Entry committed as its own commit (§4)
+- [ ] Branch pushed; pull request opened (§4)
 ```
 
 ## 1. When this applies
 
-- **Session end** — when a piece of work is done and verified, and before you
-  report completion. This is the only moment the ritual runs. Nothing is read
-  or applied at the start of a session or a plan, so the ritual never shapes
-  work in advance; it turns finished work into durable lessons.
-- **Analysis** — immediately after the entry from that session end is appended.
-- **Approval** — once, in a single batched message at the end of the agent
-  session that wrote the entry.
+- **Branch end** — when the branch's work is verified and a pull request is
+  about to be requested. This is the only moment the ritual runs. A branch may
+  carry several tasks and sessions; it still records exactly one entry, once,
+  at this moment.
+- **A skill is about to open the pull request** — when any skill or harness step
+  (for example `finishing-a-development-branch`) is about to open a pull
+  request for this branch, run the ritual first.
+- **The user asks for a retrospective** — record at that point.
+- **A branch is deleted or parked** — record then; dead ends are where the best
+  lessons live.
 
-Read-only sessions that produced no deliverable, and aborted sessions, record
-nothing.
+Nothing else fires the ritual. **Task completion, session end and "the work
+looks done" are not triggers.** Nothing is read or applied at the start of a
+session or a plan, so the ritual never shapes work in advance; it turns verified
+work into durable lessons.
+
+Sessions that produced no commits, and branches abandoned without a pull request,
+record nothing — unless the branch is deleted or parked, as above.
 
 ## 2. Consent gate (always first)
 
@@ -59,11 +69,16 @@ Never ask twice. Silence is respected permanently.
 
 ## 3. Recording rule
 
-At session end, prepend **one** entry at the top of the Retro entries section
-(the third section of the main file, §10), newest first, using exactly this
-shape. If the newest entry already matches today's date and this work's slug,
-update it in place instead of adding a second entry; an in-place update removes
-that entry's scan marker (§4) so only its new bullets are analysed:
+At branch end, prepend **one** entry at the top of the Retro entries section
+(the third section of the main file, §11), newest first, using exactly this
+shape. The slug is the branch name sanitised to the entry-slug style
+(`fix/docker-compose-runtime` → `fix-docker-compose-runtime`), so a re-run after
+PR fixups updates the existing entry in place instead of adding a second; an
+in-place update removes that entry's scan marker (§5) so only its new bullets
+are analysed. Derive the entry from **all commits on the branch since the merge
+base** (`git log --format='%s%n%b' "$(git merge-base HEAD origin/main)..HEAD"`),
+not from the current session alone: commit subjects and bodies are the primary
+evidence, session context the supplement.
 
 ```markdown
 ## YYYY-MM-DD · Plan <n | Ad-hoc> · <short-slug>
