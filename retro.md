@@ -49,7 +49,7 @@ record nothing — unless the branch is deleted or parked, as above.
 
 ## 2. Consent gate (always first)
 
-The first time you reach a session-end moment in a project with no
+The first time you reach a branch-end moment in a project with no
 retrospective file, ask the user once:
 
 > Want me to keep a retrospective record for this project? (what went well /
@@ -214,12 +214,12 @@ A lesson in the file looks like this:
 - **Threshold.** Default `2`, proposed by the agent when the lesson is first
   recorded. Raise it for a lesson that is cheap to satisfy or likely to recur
   trivially; lower it to `1` only for a safety- or data-loss rule. The user
-  may override it in any session-end batch that lists the lesson, and the new
+  may override it in any branch-end batch that lists the lesson, and the new
   value persists.
 - **Statuses.** `candidate`, `ready`, `deferred`, `materialized`, and
   `archived`. A `candidate` becomes `ready` when `count >= threshold` **and**
   a valid target exists; a lesson past its threshold without a valid target
-  stays `candidate`, still listed in the session-end batch so the user can
+  stays `candidate`, still listed in the branch-end batch so the user can
   supply or approve a `target` from §10, which the agent proposes in that same
   batched message. An unapproved lesson becomes `deferred` and keeps
   accumulating count. An approved lesson stays `ready` through design and
@@ -250,17 +250,21 @@ A lesson in the file looks like this:
   with its old count plus that entry's one count; if all slots are full with
   ready lessons, it stays archived.
 
-## 8. Approval at session end
+## 8. Approval at branch end
 
-At the end of the agent session, send one batched message listing every lesson
-that is `ready` or `deferred`, every candidate past its threshold without a
-valid target, and any newly recorded lesson whose proposed threshold is not the
-default. Include each lesson's statement, count, threshold, target, and source
-bullets. The user may approve, defer, adjust a threshold, or decline.
+At branch end, after the entry is analysed and before it is committed, send one
+batched message. List, in this order: any queued lesson still unimplemented
+(overdue, §9); every lesson that is `ready`, in full — statement, count,
+threshold, target, source bullets; `deferred` lessons as a single count line;
+and every candidate past its threshold without a valid target. The user may
+approve, defer, or adjust a threshold. There is no decline in this batch.
 
 - **Silence, deferral, or no answer means no implementation.** The lesson moves
   to `deferred`, persists in the file with its count, and is included in the
-  next session-end batch.
+  next branch-end batch.
+- **Approval queues the lesson.** It stays `ready`, and its `meta.notes` gains
+  `queued YYYY-MM-DD · <branch>`; implementation happens only after that pull
+  request merges (§9).
 - **Decline closes the lesson.** A declined lesson gets no implementation and
   no further batch prompts: it is recorded as `archived` with the reason in
   `meta.notes`, and later scans do not revive it unless the user explicitly
@@ -283,7 +287,11 @@ bullets. The user may approve, defer, adjust a threshold, or decline.
 4. If review passes, the orchestrator updates retro bookkeeping on that branch
    without asking again. "Automatic" means no extra approval — not a push
    or merge to `main` / `master`.
-5. Retro bookkeeping — status change, source-link marking, section move —
+5. Drain the queue in a dedicated `chore/retro-<slug>` branch cut from the
+   merged base **after** the pull request that queued the lesson merges — never
+   inside that pull request, never before the merge. Any lesson still queued at
+   the next branch-end is listed first in that batch as overdue (§8).
+6. Retro bookkeeping — status change, source-link marking, section move —
    travels in the same branch and pull request as the target change. Rebase
    onto the latest base before opening the PR, and merge through the normal
    pull request flow. Never push directly to `main` / `master`.
