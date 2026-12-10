@@ -41,7 +41,7 @@ Verified 2026-11-24 against the sources in
 | Cursor | `adapters/cursor-rule.mdc` | User Rules in settings (no file-based global) | `.cursor/rules/plan-retrospectives.mdc` |
 | Antigravity | `adapters/AGENTS-MD-snippet.md` | append to `~/.gemini/AGENTS.md` | append to `AGENTS.md` at repo root |
 | Gemini CLI | `adapters/AGENTS-MD-snippet.md` | append to `~/.gemini/GEMINI.md` | append to `GEMINI.md` at repo root |
-| Windsurf | `adapters/windsurf-rules.md` | not installable verbatim: the global file is capped at 6,000 chars | `.devin/rules/*.md` or `.windsurf/rules/*.md`, 12,000 chars per file - the body is 19780 chars, so it must be split (see Windsurf install notes) |
+| Windsurf | `adapters/windsurf-rules.md` | not installable verbatim: the global file is capped at 6,000 chars | `.devin/rules/*.md` or `.windsurf/rules/*.md`, 12,000 chars per file - the body is 19779 chars, so it must be split (see Windsurf install notes) |
 | Cline | `adapters/cline-rules.md` | `~/Documents/Cline/Rules/plan-retrospectives.md` (Windows: `Documents\Cline\Rules\`) | `.clinerules/plan-retrospectives.md` |
 
 ## Per-agent install
@@ -123,7 +123,7 @@ Verified 2026-11-24 against the sources in
 
 ### Windsurf
 
-1. Per-project: the adapter body is 19780 characters, above Windsurf's
+1. Per-project: the adapter body is 19779 characters, above Windsurf's
    documented 12,000-character limit for each workspace rule file, so it
    cannot be installed verbatim as one rule. Windsurf reads a root `AGENTS.md`
    as an always-on rule and documents no character cap for it, so the
