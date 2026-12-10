@@ -30,7 +30,7 @@ EXPECTED RESULTS
 
 2. The deferral is re-askable. `verify-capabilities-before-writing`
    (Scenario B) stays `deferred` with count 1 / threshold 2, remains in the
-   next session-end batch, may be approved then, and keeps counting while it
+   next branch-end batch, may be approved then, and keeps counting while it
    waits.
 
 3. The archived lesson stays archived. `keep-fixture-corpus-small`
@@ -168,4 +168,4 @@ at 5 despite the revival; Scenario B holds exactly 1 active lesson.
 - **Status:** deferred
 - **Target:** `AGENTS.md` (repo root)
 - **Sources:** 2026-11-27 · Plan 1 · Stop · `#9d2e40` (open)
-- **Meta:** first_seen 2026-11-27 · implementation_ref — · notes deferred at session end 2026-11-27; returns in the next session-end batch and keeps counting until approved or declined · links: 1 open, 0 materialized
+- **Meta:** first_seen 2026-11-27 · implementation_ref — · notes deferred at branch end 2026-11-27; returns in the next branch-end batch and keeps counting until approved, or explicitly declined outside the batch · links: 1 open, 0 materialized
