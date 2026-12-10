@@ -1,9 +1,11 @@
-# plan-retrospectives
+maintenance count=1 superpowers count=1 codex count=1 claude count=1 opening count=1 # plan-retrospectives
 
-An opt-in retrospective ritual for AI coding agents. At the end of every plan,
-the agent records what went well, what to keep doing, and what to stop doing.
-At the start of the next plan, those lessons are read back and applied as
-guidelines. The record is one markdown file in your project; the ritual is
+An opt-in retrospective ritual for AI coding agents. Before opening the pull
+request for a branch, the agent records what went well, what to keep doing, and
+what to stop doing, analyses the record, and asks for one batched approval.
+Lessons that cross the threshold are promoted into repo-local rules, skills,
+agents, commands, or config entries. The record is one markdown file in your
+project; the ritual is
 markdown files here — no code, no dependencies, no build step. Install is
 copy one file into your agent's instructions location.
 
@@ -50,9 +52,10 @@ Verified 2026-11-24 against the sources in
    `~/.claude/skills/plan-retrospectives/SKILL.md`.
 2. Per-project (committed, shared with the team): copy it to
    `.claude/skills/plan-retrospectives/SKILL.md` and commit.
-3. From then on, the skill's description routes it: when verified multi-step
-   work completes, Claude records an entry, analyses the evidence into
-   standing lessons, and asks for one batched approval.
+3. From then on, the skill's description routes it: when a branch's verified
+   work is about to open a pull request, Claude records the branch's entry,
+   analyses the evidence into standing lessons, and asks for one batched
+   approval.
 
 ### OpenCode
 
@@ -73,8 +76,7 @@ Verified 2026-11-24 against the sources in
 2. Per-project: paste it at the end of `AGENTS.md` at the repo root and
    commit.
 3. Codex reads AGENTS.md before every run, so the ritual is standing law:
-   the agent reads `.retro.md` before designing or planning, and records
-   after verified completion.
+   the agent records the branch's entry before the pull request is opened.
 
 ### GitHub Copilot
 
@@ -144,11 +146,11 @@ Verified 2026-11-24 against the sources in
 
 ## Using it with superpowers
 
-Nothing to configure. When a planning framework is present (superpowers or
-any structured planning skill), the ritual anchors to it: the retrospective
-entry is recorded and analysed when the plan's own work is done and verified,
-and committed alongside that work. Without a framework, the same session-end
-trigger fires on any multi-step design or build work.
+Nothing to configure. When a planning framework is present, the ritual anchors
+to the branch: the entry is recorded, analysed and committed as the last commit
+before the push, so it ships inside that branch's pull request. Skills that open
+pull requests themselves (for example `finishing-a-development-branch`) run the
+ritual first. Without a framework, the same branch-end trigger fires.
 
 ## The data file
 
@@ -190,7 +192,7 @@ exception to the one-data-file convention. Newest entries first:
 
 [`retro.md`](retro.md) is the canonical ritual. Change it there first, then
 propagate the text verbatim to every file in [`adapters/`](adapters/) — no
-adapter may paraphrase, shorten, or extend it. The only adapter-specific text
+adapter may paraphrase, shorten, or extend it. The canonical body now carries the self-check section that the installed OpenCode copy already used. The only adapter-specific text
 is `adapters/SKILL.md`'s frontmatter (name and description, which is the
 trigger mechanism for skill-matched agents) and each adapter's own top
 heading line. Note: snippet/rule adapters keep the ritual's `##` heading
