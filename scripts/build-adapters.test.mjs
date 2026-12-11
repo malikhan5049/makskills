@@ -63,6 +63,23 @@ test('write mode generates adapters and --check then exits 0', () => {
   }
 });
 
+test('--check exits 1 and reports an orphaned adapter', () => {
+  const root = makeRoot();
+  try {
+    const write = run([], root);
+    assert.equal(write.status, 0);
+    fs.writeFileSync(
+      path.join(root, 'skills', 'demo', 'adapters', 'old-tool.md'),
+      'stale\n',
+    );
+    const result = run(['--check'], root);
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /unexpected: .*old-tool\.md/);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
 test('--check exits 1 and reports an invalid skill', () => {
   const root = makeRoot();
   try {

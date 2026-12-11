@@ -12,7 +12,7 @@ function countSkills() {
 }
 
 if (check) {
-  const { invalid, drifted } = checkAdapters(skillsDir);
+  const { invalid, drifted, unexpected } = checkAdapters(skillsDir);
 
   for (const { dir, errors } of invalid) {
     console.error(`invalid skill: ${dir}`);
@@ -25,7 +25,11 @@ if (check) {
     console.error(`drifted: ${file}`);
   }
 
-  if (invalid.length > 0 || drifted.length > 0) {
+  for (const file of unexpected) {
+    console.error(`unexpected: ${file}`);
+  }
+
+  if (invalid.length > 0 || drifted.length > 0 || unexpected.length > 0) {
     process.exitCode = 1;
   } else {
     console.log(`ok: ${countSkills()} skills, ${countSkills() * ADAPTER_FILES.length} adapters`);

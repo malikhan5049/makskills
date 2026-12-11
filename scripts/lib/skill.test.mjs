@@ -82,6 +82,28 @@ test('rejects a second H1 in the body', () => {
   assert.match(errors[0], /H1/);
 });
 
+test('ignores H1-looking lines inside fenced code', () => {
+  const errors = validateSkill({
+    dirName: 'demo',
+    frontmatter: { name: 'demo', description: 'Use when testing.' },
+    title: 'Demo',
+    body: '```sh\n# install the hook\n```\n\nBody line.\n',
+  });
+  assert.deepEqual(errors, []);
+});
+
+test('still rejects a second H1 outside a fence', () => {
+  const errors = validateSkill({
+    dirName: 'demo',
+    frontmatter: { name: 'demo', description: 'Use when testing.' },
+    title: 'Demo',
+    body: '```sh\n# install the hook\n```\n\n# Real second heading\n',
+  });
+  assert.equal(errors.length, 1);
+  assert.match(errors[0], /H1/);
+  assert.match(errors[0], /Real second heading/);
+});
+
 test('rejects a file with no frontmatter', () => {
   assert.throws(() => parseSkillFile('# Demo\n\nBody line.\n'), /cannot find frontmatter/);
 });

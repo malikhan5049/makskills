@@ -45,9 +45,15 @@ export function validateSkill({ dirName, frontmatter, title, body }) {
     errors.push('an H1 title is required');
   }
 
-  const extraHeadings = String(body ?? '')
-    .split('\n')
-    .filter((line) => line.startsWith('# '));
+  const extraHeadings = [];
+  let inFence = false;
+  for (const line of String(body ?? '').split('\n')) {
+    if (/^(```|~~~)/.test(line)) {
+      inFence = !inFence;
+      continue;
+    }
+    if (!inFence && line.startsWith('# ')) extraHeadings.push(line);
+  }
   if (extraHeadings.length > 0) {
     errors.push(`body must not contain additional H1 headings: ${extraHeadings.join(', ')}`);
   }

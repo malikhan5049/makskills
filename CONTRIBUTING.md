@@ -54,6 +54,8 @@ The generator writes these six files per skill:
 - `cline-rules.md` — Cline
 
 Commit the generated files: consumers must get them from a plain clone.
+Do not add other files to `adapters/` — `--check` reports any file outside the
+generated set as `unexpected:` and fails.
 
 ## Tests
 

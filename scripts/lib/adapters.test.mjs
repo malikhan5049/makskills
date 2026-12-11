@@ -3,12 +3,14 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import {
   ADAPTER_FILES,
   renderAdapters,
   checkAdapters,
   writeAdapters,
 } from './adapters.mjs';
+import { parseSkillFile } from './skill.mjs';
 
 const skill = {
   name: 'demo',
@@ -109,6 +111,48 @@ test('checkAdapters reports missing, drifted, and invalid skills', () => {
   } finally {
     fs.rmSync(root, { recursive: true, force: true });
   }
+});
+
+test('checkAdapters treats CRLF adapters as in sync', () => {
+  const { root, skillsDir, dir } = makeSkillsDir();
+  try {
+    writeAdapters(skillsDir);
+    for (const file of ADAPTER_FILES) {
+      const target = path.join(dir, 'adapters', file);
+      const lf = fs.readFileSync(target, 'utf8');
+      fs.writeFileSync(target, lf.replace(/\n/g, '\r\n'));
+    }
+    assert.deepEqual(checkAdapters(skillsDir).drifted, []);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('checkAdapters reports orphaned adapter files', () => {
+  const { root, skillsDir, dir } = makeSkillsDir();
+  try {
+    writeAdapters(skillsDir);
+    fs.writeFileSync(path.join(dir, 'adapters', 'old-tool.md'), 'stale\n');
+    assert.deepEqual(checkAdapters(skillsDir).unexpected, [
+      path.join('skills', 'demo', 'adapters', 'old-tool.md'),
+    ]);
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});
+
+test('real skill snippet has exactly one title heading', () => {
+  const root = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+  const text = fs.readFileSync(
+    path.join(root, 'skills', 'plan-retrospectives', 'SKILL.md'),
+    'utf8',
+  );
+  const parsed = parseSkillFile(text);
+  const snippet = renderAdapters(parsed)['AGENTS-MD-snippet.md'];
+  const lines = snippet.split('\n');
+  assert.equal(lines[0], `## ${parsed.title}`);
+  assert.equal(lines.filter((line) => line === `## ${parsed.title}`).length, 1);
+  assert.equal(lines.filter((line) => line.startsWith('# ')).length, 0);
 });
 
 test('writeAdapters is idempotent', () => {

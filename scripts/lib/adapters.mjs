@@ -35,8 +35,12 @@ function listSkillDirs(skillsDir) {
     .sort();
 }
 
+function readNormalized(filePath) {
+  return fs.readFileSync(filePath, 'utf8').replace(/\r\n/g, '\n');
+}
+
 function readSkill(skillsDir, dirName) {
-  const text = fs.readFileSync(path.join(skillsDir, dirName, 'SKILL.md'), 'utf8');
+  const text = readNormalized(path.join(skillsDir, dirName, 'SKILL.md'));
   const parsed = parseSkillFile(text);
   return { parsed, errors: validateSkill({ dirName, ...parsed }) };
 }
@@ -48,6 +52,7 @@ function relativeToSkillsRoot(skillsDir, filePath) {
 export function checkAdapters(skillsDir) {
   const invalid = [];
   const drifted = [];
+  const unexpected = [];
 
   for (const dirName of listSkillDirs(skillsDir)) {
     let parsed;
@@ -64,15 +69,26 @@ export function checkAdapters(skillsDir) {
       continue;
     }
 
+    const adaptersDir = path.join(skillsDir, dirName, 'adapters');
     for (const [file, content] of Object.entries(renderAdapters(parsed))) {
-      const target = path.join(skillsDir, dirName, 'adapters', file);
-      if (!fs.existsSync(target) || fs.readFileSync(target, 'utf8') !== content) {
+      const target = path.join(adaptersDir, file);
+      if (!fs.existsSync(target) || readNormalized(target) !== content) {
         drifted.push(relativeToSkillsRoot(skillsDir, target));
+      }
+    }
+
+    if (fs.existsSync(adaptersDir)) {
+      for (const file of fs.readdirSync(adaptersDir)) {
+        if (!ADAPTER_FILES.includes(file)) {
+          unexpected.push(
+            relativeToSkillsRoot(skillsDir, path.join(adaptersDir, file)),
+          );
+        }
       }
     }
   }
 
-  return { invalid, drifted };
+  return { invalid, drifted, unexpected };
 }
 
 export function writeAdapters(skillsDir) {
