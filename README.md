@@ -14,6 +14,7 @@ tool.
 | Skill | What it does | Tools |
 |---|---|---|
 | [`skills/plan-retrospectives/`](skills/plan-retrospectives/SKILL.md) | Opt-in branch-end retrospective: record what went well, what to continue and what to stop, analyse the record into standing lessons, and promote recurring ones into always-loaded repo config with human approval. | all tools below |
+| [`skills/router-tune/`](skills/router-tune/SKILL.md) | Per-repository model-router tuning: read the live OpenCode catalog, build a preset under a stated price ceiling, activate it, and revert. Writes nothing outside the repository. | OpenCode |
 
 ## Install
 
