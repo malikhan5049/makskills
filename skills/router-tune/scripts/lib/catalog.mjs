@@ -52,6 +52,9 @@ export function normalizeItems(provider, payload) {
       inUsd,
       outUsd,
       monthlyUsage: monthlyUsageOf(item),
+      training: item.go?.training === true,
+      zdr: item.go?.zdr ?? null,
+      limitedRegions: item.go?.limited_regions === true,
       releaseDate: item.release_date ?? null,
     };
     out.push({ ...model, blendUsd: blendUsd(model) });

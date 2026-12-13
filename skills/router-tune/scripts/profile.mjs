@@ -89,8 +89,10 @@ async function cmdPlan(argv, deps) {
 
   const catalog = await resolveCatalog(deps, paths);
   const rows = loadRows(deps);
-  const focus = flag(argv, "focus") ?? request;
-  const pct = flag(argv, "pct", "0");
+  const requestedPct = request.match(/(\d+(?:\.\d+)?)\s*%/);
+  const focusFromRequest = request.replace(/\s*\+?\d+(?:\.\d+)?\s*%/g, "").trim();
+  const focus = flag(argv, "focus") ?? (focusFromRequest || request);
+  const pct = flag(argv, "pct", requestedPct ? requestedPct[1] : "0");
   const tier = flag(argv, "tier", "medium");
 
   let plan;
@@ -144,7 +146,7 @@ function renderHuman(plan) {
     `preset:   ${plan.preset}`,
     `tier:     ${plan.tier}   ceiling +${plan.pct}%`,
     `baseline: ${plan.baseline.configId} @ ${money(plan.baseline.blendUsd)}/1M`,
-    `winner:   ${plan.tierConfig.model} @ ${money(plan.tierConfig.costRatio)} costRatio`,
+    `winner:   ${plan.tierConfig.model} @ costRatio ${plan.tierConfig.costRatio}`,
     `activate: ${plan.activate}`,
     `return:   ${plan.reset}`,
     "",
@@ -175,8 +177,15 @@ async function cmdApply(argv, deps) {
   }
 
   const latest = loadLatestCatalog(paths.profilesDir);
+  const stored = latest?.catalog;
   const catalog = deps.catalogOverride
-    ?? (latest ? { ...latest.catalog, sha256: catalogSha256(latest.catalog) } : null);
+    ?? (stored
+      ? {
+        fetchedAt: stored.fetchedAt,
+        models: stored.models,
+        sha256: stored.sha256 ?? catalogSha256({ fetchedAt: stored.fetchedAt, models: stored.models }),
+      }
+      : null);
   if (!catalog || catalog.sha256 !== plan.catalogSha256) {
     return { code: 3, stdout: "", stderr: "stale plan: catalog changed since the plan was made; re-run plan" };
   }
@@ -231,12 +240,16 @@ async function cmdRevert(argv, deps) {
   if (wanted && state.activePreset === wanted) {
     return { code: 3, stdout: "", stderr: `refusing to remove ${wanted} while it is the active preset; run /preset myopencode-mix first` };
   }
-  if (!existsSync(paths.baselineFile)) {
-    return { code: 3, stdout: "", stderr: "no baseline captured yet; nothing to revert to" };
+  const baselineDir = join(paths.profilesDir, "baseline");
+  if (existsSync(paths.baselineFile)) {
+    copyFileSync(paths.baselineFile, paths.overrideFile);
+    return { code: 0, stdout: `reverted ${paths.overrideFile} to baseline\n/router-reload`, stderr: "" };
   }
-  const { copyFileSync } = await import("node:fs");
-  copyFileSync(paths.baselineFile, paths.overrideFile);
-  return { code: 0, stdout: `reverted ${paths.overrideFile} to baseline\n/router-reload`, stderr: "" };
+  if (existsSync(join(baselineDir, "absent"))) {
+    if (existsSync(paths.overrideFile)) unlinkSync(paths.overrideFile);
+    return { code: 0, stdout: `removed ${paths.overrideFile} (it did not exist before this skill)\n/router-reload`, stderr: "" };
+  }
+  return { code: 3, stdout: "", stderr: "no baseline captured yet; nothing to revert to" };
 }
 
 async function cmdCatalog(argv, deps) {
@@ -274,4 +287,5 @@ if (invokedDirectly) {
   if (out.stderr) process.stderr.write(`${out.stderr}\n`);
   process.exitCode = out.code;
 }
+
 

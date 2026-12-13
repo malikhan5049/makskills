@@ -43,3 +43,11 @@ test("fetchCatalogs rejects a catalog that came back without any prices", async 
   await assert.rejects(() => fetchCatalogs({ fetchImpl }), /price/i);
 });
 
+
+test("captures privacy flags so training models can be excluded", () => {
+  const payload2 = { data: [{ id: "m", type: "chat", cost: { text: { input: { price: 1 }, output: { price: 1 } } }, go: { monthly_usage: { go: 10 }, training: true, zdr: false, limited_regions: true } }] };
+  const m = normalizeItems("opencode-go", payload2)[0];
+  assert.equal(m.training, true);
+  assert.equal(m.zdr, false);
+  assert.equal(m.limitedRegions, true);
+});

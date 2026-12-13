@@ -1,9 +1,9 @@
-import { test } from "node:test";
+﻿import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, readFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { snapshot, atomicWrite, validateCandidate } from "./profile-file.mjs";
+import { snapshot, atomicWrite, validateCandidate, applyPlan } from "./profile-file.mjs";
 
 const tmp = () => mkdtempSync(join(tmpdir(), "rt-w-"));
 
@@ -102,3 +102,58 @@ test("validateCandidate reports unparseable text instead of throwing", () => {
   const errors = validateCandidate({ text: "{ nope ", plan, catalog, before: "" });
   assert.ok(errors.some((e) => /parse/i.test(e)));
 });
+
+test("applyPlan captures a baseline once and never overwrites it", () => {
+  const { applyPlan } = require_profile_file();
+  const dir = tmp();
+  const overrideFile = join(dir, "opencode-model-router.overrides.jsonc");
+  writeFileSync(overrideFile, '{\r\n  "presets": {}\r\n}\r\n');
+  const paths = {
+    overrideFile,
+    profilesDir: join(dir, "router-profiles"),
+    versionsDir: join(dir, "router-profiles", "versions"),
+    baselineFile: join(dir, "router-profiles", "baseline", "opencode-model-router.overrides.jsonc"),
+  };
+  const fullPlan = {
+    preset: "mix-x-q10", tier: "medium", pct: 10,
+    tierConfig: { model: "opencode-go/glm-5.3", costRatio: 2 },
+    presetBody: { fast: { model: "a" }, medium: { model: "opencode-go/glm-5.3" }, heavy: { model: "c" } },
+    fallbackMapping: { "opencode-go": ["myopencode-go"] },
+    baseline: { blendUsd: 0.39, costRatio: 2 },
+  };
+  applyPlan({ paths, plan: fullPlan, catalog, stamp: "20261213-100000" });
+  const first = readFileSync(paths.baselineFile, "utf8");
+  writeFileSync(overrideFile, '{\r\n  "presets": {}\r\n}\r\n');
+  applyPlan({ paths, plan: fullPlan, catalog, stamp: "20261213-100001" });
+  assert.equal(readFileSync(paths.baselineFile, "utf8"), first);
+});
+
+test("applyPlan records a missing override file instead of inventing a baseline", () => {
+  const { applyPlan } = require_profile_file();
+  const dir = tmp();
+  const paths = {
+    overrideFile: join(dir, "missing.jsonc"),
+    profilesDir: join(dir, "router-profiles"),
+    versionsDir: join(dir, "router-profiles", "versions"),
+    baselineFile: join(dir, "router-profiles", "baseline", "opencode-model-router.overrides.jsonc"),
+  };
+  applyPlan({
+    paths,
+    plan: {
+      preset: "mix-y-q10", tier: "medium", pct: 10,
+      tierConfig: { model: "opencode-go/glm-5.3", costRatio: 2 },
+      presetBody: { fast: { model: "a" }, medium: { model: "opencode-go/glm-5.3" }, heavy: { model: "c" } },
+      fallbackMapping: {},
+      baseline: { blendUsd: 0.39, costRatio: 2 },
+    },
+    catalog,
+    stamp: "20261213-100002",
+  });
+  assert.equal(existsSync(paths.baselineFile), false);
+  assert.equal(existsSync(join(paths.profilesDir, "baseline", "absent")), true);
+});
+
+function require_profile_file() {
+  return { applyPlan };
+}
+

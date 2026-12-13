@@ -65,3 +65,9 @@ test("unknown subcommand exits 2", async () => {
   const out = await dispatch(["frobnicate"], fixtureDeps);
   assert.equal(out.code, 2);
 });
+
+test("parses the percentage from the request when --pct is absent", async () => {
+  const out = await dispatch(["plan", "ui worth +30%", "--tier", "medium", "--json"], fixtureDeps);
+  assert.equal(out.code, 0);
+  assert.equal(JSON.parse(out.stdout).pct, 30);
+});

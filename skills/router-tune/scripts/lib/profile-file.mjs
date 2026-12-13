@@ -1,5 +1,5 @@
-import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
+﻿import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { parseJsonc } from "./jsonc.mjs";
 
 export const REGIONS = {
@@ -152,7 +152,9 @@ function ensureRegion(text, name) {
   if (brace !== null) {
     const depth = (name === "presets" ? 1 : 2) + 1;
     const block = markerBlock(eol, depth, region);
-    return `${text.slice(0, brace + 1)}${eol}${block}${text.slice(brace + 1)}`;
+    const rest = text.slice(brace + 1);
+    const sep = /^\s*\r?\n/.test(rest) ? "" : `${eol}${indentUnit(depth - 1)}`;
+    return `${text.slice(0, brace + 1)}${eol}${block}${sep}${rest}`;
   }
 
   if (name === "presets") {
@@ -338,13 +340,23 @@ export function applyPlan({ paths, plan, catalog, stamp }) {
   const before = existed ? readFileSync(file, "utf8") : "{\r\n}\r\n";
   const backup = snapshot(file, paths.versionsDir, stamp, plan.preset);
 
+  // First run only: remember what the repository looked like before this skill
+  // existed, so revert is always possible from a known-good state.
+  const baselineDir = dirname(paths.baselineFile);
+  const absentMarker = join(baselineDir, "absent");
+  if (!existsSync(paths.baselineFile) && !existsSync(absentMarker)) {
+    mkdirSync(baselineDir, { recursive: true });
+    if (existed) copyFileSync(file, paths.baselineFile);
+    else writeFileSync(absentMarker, "the override file did not exist when the baseline was captured\n", "utf8");
+  }
+
   let text = ensureRegions(before);
   text = replaceRegion(text, "presets", renderPresetEntry(plan.preset, plan.presetBody));
   text = replaceRegion(text, "fallback", renderFallbackEntry(plan.preset, plan.fallbackMapping));
 
   atomicWrite(file, text);
 
-  const errors = validateCandidate({ text, plan, catalog, before: existed ? before : "" });
+  const errors = validateCandidate({ text, plan, catalog, before: ensureRegions(before) });
   if (errors.length > 0) {
     if (backup) copyFileSync(backup, file);
     else unlinkSync(file);
@@ -353,3 +365,5 @@ export function applyPlan({ paths, plan, catalog, stamp }) {
 
   return { file, backup };
 }
+
+

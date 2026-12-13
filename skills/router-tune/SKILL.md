@@ -83,6 +83,7 @@ is overriding the preset), or `hazard` (the global `activePreset` is not defined
 - Touch hand-written text outside its two managed regions; a write that would is rejected and rolled
   back.
 - Invent a `variant` or `effort` value; it copies the style the baseline tier already used.
+- Select a model that trains on your request data.
 - Pick a model that is absent from the catalog, lacks tool support, or has a smaller context window
   than the baseline.
 

@@ -1,10 +1,11 @@
-import { test } from "node:test";
+﻿import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import {
   detectEol, findRegion, ensureRegions, replaceRegion,
   renderPresetEntry, outsideText, assertOutsideIdentical,
 } from "./profile-file.mjs";
+import { parseJsonc } from "./jsonc.mjs";
 
 const crlf = readFileSync(new URL("../../fixtures/overrides-crlf.jsonc", import.meta.url), "utf8")
   .replace(/\r?\n/g, "\r\n");
@@ -61,3 +62,11 @@ test("adding a second preset keeps both and stays parseable", () => {
   assert.ok(twice.includes('"mix-a-q10"'));
   assert.ok(twice.includes('"mix-b-q20"'));
 });
+
+test("regions inserted into an empty presets object keep it parseable", () => {
+  const text = '{\r\n  "presets": {},\r\n  "fallback": { "presets": {} }\r\n}\r\n';
+  const out = ensureRegions(text);
+  assert.doesNotThrow(() => parseJsonc(out));
+  assert.ok(findRegion(out, "presets"));
+});
+

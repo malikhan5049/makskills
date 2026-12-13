@@ -73,3 +73,16 @@ test("ui focus credits image input when ranks tie", () => {
   const out = selectWinner({ models, baseline: models[0], pct: 20, focus: "ui", rows: tieRows });
   assert.equal(out.winner.id, "vision");
 });
+
+test("excludes models that train on your data", () => {
+  const models = [
+    model("deepseek-v4.1-flash", 0.15, 0.6),
+    model("contrib", 0.1, 0.2, { training: true }),
+  ];
+  const trainRows = parseRankingTable(`| id | rank | ui | general |
+| --- | --- | --- | --- |
+| deepseek-v4.1-flash | 50 | 0 | 0 |
+| contrib | 90 | 0 | 0 |`);
+  const out = selectWinner({ models, baseline: models[0], pct: 200, focus: "general", rows: trainRows });
+  assert.equal(out.winner, undefined);
+});
