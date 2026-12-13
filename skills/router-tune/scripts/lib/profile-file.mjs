@@ -1,3 +1,5 @@
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import { parseJsonc } from "./jsonc.mjs";
 
 export const REGIONS = {
@@ -228,4 +230,126 @@ export function assertOutsideIdentical(before, after) {
   if (outsideText(before) !== outsideText(after)) {
     throw new Error("write changed bytes outside the managed regions");
   }
+}
+
+export function snapshot(file, versionsDir, stamp, label) {
+  if (!existsSync(file)) return null;
+  mkdirSync(versionsDir, { recursive: true });
+  const dest = join(versionsDir, `${stamp}-${label}.jsonc`);
+  copyFileSync(file, dest);
+  return dest;
+}
+
+function sleep(ms) {
+  const view = new Int32Array(new SharedArrayBuffer(4));
+  Atomics.wait(view, 0, 0, ms);
+}
+
+const RETRYABLE = new Set(["EPERM", "EBUSY", "EACCES"]);
+
+export function atomicWrite(file, text, opts = {}) {
+  const retries = Math.max(1, opts.retries ?? 5);
+  const delayMs = Math.max(0, opts.delayMs ?? 40);
+  const rename = opts._rename ?? renameSync;
+  const tmp = `${file}.tmp`;
+  writeFileSync(tmp, text, "utf8");
+
+  let lastError;
+  for (let attempt = 0; attempt < retries; attempt += 1) {
+    try {
+      rename(tmp, file);
+      try { unlinkSync(tmp); } catch { /* already moved */ }
+      return;
+    } catch (error) {
+      lastError = error;
+      if (!RETRYABLE.has(error.code) || attempt === retries - 1) break;
+      sleep(delayMs * 2 ** attempt);
+    }
+  }
+
+  try { unlinkSync(tmp); } catch { /* nothing to clean */ }
+  throw lastError;
+}
+
+const TIERS = ["fast", "medium", "heavy"];
+
+function providerAndId(configId) {
+  const parts = String(configId ?? "").split("/");
+  return { provider: parts[0], id: parts.slice(1).join("/"), parts };
+}
+
+function resolvesInCatalog(model, catalog) {
+  const { provider, id, parts } = providerAndId(model);
+  if (parts.length !== 2) return false;
+  return (catalog?.models ?? []).some((entry) => entry.provider === provider
+    && (entry.id === id || `${entry.id}-free` === id));
+}
+
+export function validateCandidate({ text, plan, catalog, before }) {
+  const errors = [];
+  const target = providerAndId(plan?.tierConfig?.model);
+
+  if (target.parts.length !== 2) {
+    errors.push(`double or missing provider prefix: ${plan?.tierConfig?.model}`);
+  }
+
+  let parsed;
+  try {
+    parsed = parseJsonc(text);
+  } catch (error) {
+    errors.push(`parse failed: ${error.message}`);
+    return errors;
+  }
+
+  const preset = parsed?.presets?.[plan.preset];
+  if (!preset) {
+    errors.push(`generated preset missing: ${plan.preset}`);
+  } else {
+    for (const tier of TIERS) {
+      if (!preset[tier]?.model) errors.push(`generated tier missing: ${tier}`);
+    }
+  }
+
+  // Only the target tier is generated; the other two are copied verbatim from
+  // the baseline preset and are not regenerated here.
+  const generated = [plan?.tierConfig?.model, preset?.[plan?.tier]?.model];
+  for (const candidate of plan?.tierConfig?.candidates ?? []) generated.push(candidate.model);
+  for (const model of generated) {
+    if (typeof model !== "string") continue;
+    if (!resolvesInCatalog(model, catalog)) errors.push(`model not in catalog: ${model}`);
+  }
+
+  const baseRatio = Number(plan?.baseline?.costRatio ?? 2);
+  const ratioCeiling = baseRatio * (1 + Number(plan?.pct ?? 0) / 100) + 0.05;
+  if (Number(plan?.tierConfig?.costRatio) > ratioCeiling) {
+    errors.push(`costRatio above ceiling: ${plan.tierConfig.costRatio} > ${ratioCeiling.toFixed(2)}`);
+  }
+
+  if (before && outsideText(before) !== outsideText(text)) {
+    errors.push("bytes outside the managed regions changed");
+  }
+
+  return errors;
+}
+
+export function applyPlan({ paths, plan, catalog, stamp }) {
+  const file = paths.overrideFile;
+  const existed = existsSync(file);
+  const before = existed ? readFileSync(file, "utf8") : "{\r\n}\r\n";
+  const backup = snapshot(file, paths.versionsDir, stamp, plan.preset);
+
+  let text = ensureRegions(before);
+  text = replaceRegion(text, "presets", renderPresetEntry(plan.preset, plan.presetBody));
+  text = replaceRegion(text, "fallback", renderFallbackEntry(plan.preset, plan.fallbackMapping));
+
+  atomicWrite(file, text);
+
+  const errors = validateCandidate({ text, plan, catalog, before: existed ? before : "" });
+  if (errors.length > 0) {
+    if (backup) copyFileSync(backup, file);
+    else unlinkSync(file);
+    throw new Error(`write rejected: ${errors.join("; ")}`);
+  }
+
+  return { file, backup };
 }
