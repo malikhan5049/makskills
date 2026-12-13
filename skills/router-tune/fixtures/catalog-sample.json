@@ -1,0 +1,55 @@
+{
+  "object": "list",
+  "data": [
+    {
+      "id": "deepseek-v4.1-flash",
+      "object": "model",
+      "owned_by": "opencode",
+      "name": "DeepSeek V4.1 Flash",
+      "type": "chat",
+      "limit": { "context": 128000, "output": 16000 },
+      "capabilities": { "tools": { "supported": true } },
+      "modalities": { "input": ["text"], "output": ["text"] },
+      "family": "deepseek",
+      "release_date": "2026-10-01",
+      "cost": { "text": { "input": { "price": 0.12 }, "output": { "price": 0.48 } } },
+      "go": { "monthly_usage": { "go": 15, "go-plus": 30 } }
+    },
+    {
+      "id": "glm-5.3",
+      "object": "model",
+      "owned_by": "opencode",
+      "name": "GLM 5.3",
+      "type": "chat",
+      "limit": { "context": 200000, "output": 32000 },
+      "capabilities": { "tools": { "supported": true } },
+      "modalities": { "input": ["text"], "output": ["text"] },
+      "family": "glm",
+      "release_date": "2026-11-01",
+      "cost": { "text": { "input": { "price": 0.56 }, "output": { "price": 1.76 } } },
+      "go": { "monthly_usage": { "go": 60, "go-plus": 120 } }
+    },
+    {
+      "id": "hy4-flash-free",
+      "object": "model",
+      "owned_by": "opencode",
+      "name": "Hy4 flash Free",
+      "type": "chat",
+      "limit": { "context": 200000, "output": 16000 },
+      "capabilities": { "tools": { "supported": true } },
+      "modalities": { "input": ["text"], "output": ["text"] },
+      "family": "hy4",
+      "release_date": "2026-11-20",
+      "cost": { "text": { "input": { "price": 0 }, "output": { "price": 0 } } }
+    },
+    {
+      "id": "grok-imagine-image-2.0",
+      "object": "model",
+      "owned_by": "opencode",
+      "name": "Grok Imagine Image 2.0",
+      "type": "image",
+      "limit": { "context": 0, "output": 0 },
+      "cost": { "text": { "input": { "price": 0.04 }, "output": { "price": 0 } } }
+    }
+  ]
+}
