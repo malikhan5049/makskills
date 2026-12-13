@@ -86,6 +86,9 @@ export async function fetchCatalogs(opts = {}) {
   }
 
   const catalog = { fetchedAt: now().toISOString(), models };
+  if (!models.some((m) => m.inUsd > 0 || m.outUsd > 0)) {
+    throw new Error("catalog returned no prices; refusing to treat every model as free");
+  }
   return { ...catalog, sha256: catalogSha256(catalog) };
 }
 

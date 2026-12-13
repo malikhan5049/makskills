@@ -1,7 +1,7 @@
-import { test } from "node:test";
+﻿import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
-import { blendUsd, normalizeItems, resolveConfigId, catalogSha256 } from "./catalog.mjs";
+import { blendUsd, normalizeItems, resolveConfigId, catalogSha256, fetchCatalogs } from "./catalog.mjs";
 
 const payload = JSON.parse(readFileSync(new URL("../../fixtures/catalog-sample.json", import.meta.url)));
 
@@ -36,3 +36,10 @@ test("sha256 is stable across key order", () => {
 test("resolveConfigId keeps the provider prefix exactly once", () => {
   assert.equal(resolveConfigId("opencode-go", "glm-5.3"), "opencode-go/glm-5.3");
 });
+
+test("fetchCatalogs rejects a catalog that came back without any prices", async () => {
+  const noPrices = { object: "list", data: [{ id: "x", type: "chat", limit: { context: 1000 }, cost: {} }] };
+  const fetchImpl = async () => ({ ok: true, json: async () => noPrices });
+  await assert.rejects(() => fetchCatalogs({ fetchImpl }), /price/i);
+});
+
