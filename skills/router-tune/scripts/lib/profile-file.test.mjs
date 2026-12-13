@@ -6,7 +6,8 @@ import {
   renderPresetEntry, outsideText, assertOutsideIdentical,
 } from "./profile-file.mjs";
 
-const crlf = readFileSync(new URL("../../fixtures/overrides-crlf.jsonc", import.meta.url), "utf8");
+const crlf = readFileSync(new URL("../../fixtures/overrides-crlf.jsonc", import.meta.url), "utf8")
+  .replace(/\r?\n/g, "\r\n");
 const body = (name) => renderPresetEntry(name, {
   fast: { model: "a" }, medium: { model: "b" }, heavy: { model: "c" },
 });
