@@ -53,6 +53,7 @@ export function normalizeItems(provider, payload) {
       outUsd,
       monthlyUsage: monthlyUsageOf(item),
       training: item.go?.training === true,
+      trainingKnown: item.go?.training !== undefined,
       zdr: item.go?.zdr ?? null,
       limitedRegions: item.go?.limited_regions === true,
       releaseDate: item.release_date ?? null,

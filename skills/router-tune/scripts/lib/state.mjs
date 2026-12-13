@@ -18,19 +18,26 @@ export function readGlobalState(homeDir = homedir()) {
       ...(typeof data.activeMode === "string" ? { activeMode: data.activeMode } : {}),
       ...(typeof data.enforcementMode === "string" ? { enforcementMode: data.enforcementMode } : {}),
     };
-  } catch {
-    return { path };
+  } catch (error) {
+    return { path, error: String(error && error.message ? error.message : error) };
   }
 }
 
 // The state file is global-only and wins over every override file. A preset that
 // exists only in one repository therefore breaks routing in every other one: the
 // plugin drops the whole override layer, silently.
-export function assessHazard({ activePreset, activeMode, mergedPresetNames = [] } = {}) {
+export function assessHazard({ activePreset, activeMode, mergedPresetNames = [], unreadable, resetName = "myopencode-mix" } = {}) {
+  if (unreadable) {
+    return {
+      level: "unknown",
+      message: `cannot read the global state file (${unreadable}); assume nothing about the active preset and read it before claiming a profile is active.`,
+    };
+  }
+
   if (activePreset && !mergedPresetNames.includes(activePreset)) {
     return {
       level: "hazard",
-      message: `activePreset "${activePreset}" is not defined in this repository; the router is dropping the whole override layer here. Run /preset myopencode-mix (or another preset defined here).`,
+      message: `activePreset "${activePreset}" is not defined by this repository's override files; unless it is a built-in preset, the router is dropping the whole override layer here. Run /preset ${resetName} first.`,
     };
   }
 

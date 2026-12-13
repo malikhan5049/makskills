@@ -7,7 +7,8 @@ import { parseRankingTable } from "./lib/rank.mjs";
 import { buildPlan, planHash } from "./lib/plan.mjs";
 import { findRepoRoot, projectPaths } from "./lib/repo.mjs";
 import { readPresetSources } from "./lib/merge.mjs";
-import { applyPlan } from "./lib/profile-file.mjs";
+import { applyPlan, snapshot } from "./lib/profile-file.mjs";
+import { parseJsonc } from "./lib/jsonc.mjs";
 import { assessHazard, readGlobalState } from "./lib/state.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
@@ -146,7 +147,8 @@ function renderHuman(plan) {
     `preset:   ${plan.preset}`,
     `tier:     ${plan.tier}   ceiling +${plan.pct}%`,
     `baseline: ${plan.baseline.configId} @ ${money(plan.baseline.blendUsd)}/1M`,
-    `winner:   ${plan.tierConfig.model} @ costRatio ${plan.tierConfig.costRatio}`,
+    `winner:   ${plan.tierConfig.model} @ ${money(plan.winner.blendUsd)}/1M (${plan.winner.deltaPct >= 0 ? "+" : ""}${plan.winner.deltaPct}%)`,
+    `costRatio: ${plan.tierConfig.costRatio}   go allowance: ${plan.winner.burnPct === null ? "n/a" : `${plan.winner.burnPct}% per 1M`}`,
     `activate: ${plan.activate}`,
     `return:   ${plan.reset}`,
     "",
@@ -213,6 +215,8 @@ async function cmdStatus(argv, deps) {
     activePreset: state.activePreset,
     activeMode: state.activeMode,
     mergedPresetNames: Object.keys(sources.presets ?? {}),
+    unreadable: state.error,
+    resetName: deps.activePreset ?? sources.globalActivePreset ?? "myopencode-mix",
   });
 
   if (has(argv, "json")) {
@@ -236,11 +240,34 @@ async function cmdRevert(argv, deps) {
   const paths = projectPaths(repoRoot);
   const state = deps.stateOverride ?? readGlobalState(deps.homeDir ?? homedir());
   const wanted = argv[1] && !argv[1].startsWith("--") ? argv[1] : null;
+  const reset = `/preset ${deps.activePreset ?? "myopencode-mix"}`;
 
-  if (wanted && state.activePreset === wanted) {
-    return { code: 3, stdout: "", stderr: `refusing to remove ${wanted} while it is the active preset; run /preset myopencode-mix first` };
+  const filePresets = existsSync(paths.overrideFile)
+    ? Object.keys(parseJsonc(readFileSync(paths.overrideFile, "utf8"))?.presets ?? {})
+    : [];
+  const removesActive = Boolean(state.activePreset)
+    && filePresets.includes(state.activePreset)
+    && (!wanted || state.activePreset === wanted);
+  if (removesActive) {
+    return { code: 3, stdout: "", stderr: `refusing to remove ${state.activePreset} while it is the active preset; run ${reset} first` };
   }
+
+  // Keep the current file recoverable before replacing it.
+  snapshot(paths.overrideFile, paths.versionsDir, stamp(), `pre-revert-${wanted ?? "baseline"}`);
   const baselineDir = join(paths.profilesDir, "baseline");
+
+  if (wanted && existsSync(paths.versionsDir)) {
+    const match = readdirSync(paths.versionsDir)
+      .filter((n) => n.endsWith(`-${wanted}.jsonc`))
+      .sort()
+      .pop();
+    if (match) {
+      const { atomicWrite } = await import("./lib/profile-file.mjs");
+      atomicWrite(paths.overrideFile, readFileSync(join(paths.versionsDir, match), "utf8"));
+      return { code: 0, stdout: `restored ${wanted} from ${match}\n/router-reload\n${reset}`, stderr: "" };
+    }
+  }
+
   if (existsSync(paths.baselineFile)) {
     copyFileSync(paths.baselineFile, paths.overrideFile);
     return { code: 0, stdout: `reverted ${paths.overrideFile} to baseline\n/router-reload`, stderr: "" };

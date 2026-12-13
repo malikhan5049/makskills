@@ -41,3 +41,12 @@ test("tolerates a corrupt state file", () => {
   writeFileSync(join(home, ".config", "opencode", "opencode-model-router.state.json"), "{ nope");
   assert.equal(readGlobalState(home).activePreset, undefined);
 });
+
+test("reports unknown, not ok, when the state file cannot be parsed", () => {
+  const home = mkdtempSync(join(tmpdir(), "rt-h4-"));
+  mkdirSync(join(home, ".config", "opencode"), { recursive: true });
+  writeFileSync(join(home, ".config", "opencode", "opencode-model-router.state.json"), "{ nope");
+  const s = readGlobalState(home);
+  const out = assessHazard({ activePreset: s.activePreset, activeMode: s.activeMode, mergedPresetNames: [], unreadable: s.error });
+  assert.equal(out.level, "unknown");
+});

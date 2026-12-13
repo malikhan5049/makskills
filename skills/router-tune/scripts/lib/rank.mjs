@@ -60,6 +60,7 @@ export function selectWinner({ models, baseline, pct, focus, rows, limit = 2 }) 
     if (model.id === baseline.id) continue;
     if (!model.tools) continue;
     if (model.training) continue;
+    if (model.trainingKnown === false) continue;
     if ((model.context ?? 0) < (baseline.context ?? 0)) continue;
     if (!PROVIDER_ORDER.includes(model.provider)) continue;
     if (model.blendUsd > ceiling) continue;
@@ -74,6 +75,7 @@ export function selectWinner({ models, baseline, pct, focus, rows, limit = 2 }) 
       if (model.id === baseline.id) continue;
       if (!model.tools) continue;
       if (model.training) continue;
+      if (model.trainingKnown === false) continue;
       if ((model.context ?? 0) < (baseline.context ?? 0)) continue;
       if (!PROVIDER_ORDER.includes(model.provider)) continue;
       const rank = effectiveRank(rowsById.get(catalogueId(model)), model, focus);

@@ -1,6 +1,7 @@
 ﻿import { test } from "node:test";
 import assert from "node:assert/strict";
 import { mkdtempSync, writeFileSync, readFileSync, existsSync, mkdirSync, readdirSync } from "node:fs";
+import { parseJsonc } from "./jsonc.mjs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { snapshot, atomicWrite, validateCandidate, applyPlan } from "./profile-file.mjs";
@@ -157,3 +158,75 @@ function require_profile_file() {
   return { applyPlan };
 }
 
+
+test("a second apply keeps the first preset and its fallback", () => {
+  const dir = tmp();
+  const overrideFile = join(dir, "opencode-model-router.overrides.jsonc");
+  writeFileSync(overrideFile, '{\r\n  "presets": {}\r\n}\r\n');
+  const paths = {
+    overrideFile,
+    profilesDir: join(dir, "router-profiles"),
+    versionsDir: join(dir, "router-profiles", "versions"),
+    baselineFile: join(dir, "router-profiles", "baseline", "opencode-model-router.overrides.jsonc"),
+  };
+  const mk = (preset) => ({
+    preset, tier: "medium", pct: 10,
+    tierConfig: { model: "opencode-go/glm-5.3", costRatio: 2 },
+    presetBody: { fast: { model: "a" }, medium: { model: "opencode-go/glm-5.3" }, heavy: { model: "c" } },
+    fallbackMapping: { "opencode-go": ["myopencode-go"] },
+    baseline: { blendUsd: 0.39, costRatio: 2 },
+  });
+  applyPlan({ paths, plan: mk("mix-a-q10"), catalog, stamp: "20261213-110000" });
+  applyPlan({ paths, plan: mk("mix-b-q20"), catalog, stamp: "20261213-110001" });
+  const doc = parseJsonc(readFileSync(overrideFile, "utf8"));
+  assert.deepEqual(Object.keys(doc.presets).sort(), ["mix-a-q10", "mix-b-q20"]);
+  assert.deepEqual(Object.keys(doc.fallback.presets).sort(), ["mix-a-q10", "mix-b-q20"]);
+});
+
+test("the ratio gate uses the plan's baseline ratio, not a constant", () => {
+  const hot = {
+    ...plan,
+    pct: 0,
+    tierConfig: { model: "opencode-go/glm-5.3", costRatio: 9 },
+    baseline: { blendUsd: 0.39, costRatio: 8 },
+  };
+  const errors = validateCandidate({ text: goodText, plan: hot, catalog, before: goodText });
+  assert.ok(errors.some((e) => /ceiling/i.test(e)));
+
+  const ok = { ...hot, tierConfig: { model: "opencode-go/glm-5.3", costRatio: 8 } };
+  assert.deepEqual(validateCandidate({ text: goodText, plan: ok, catalog, before: goodText }), []);
+});
+
+test("applyPlan refuses while another run holds the lock", () => {
+  const dir = tmp();
+  const overrideFile = join(dir, "opencode-model-router.overrides.jsonc");
+  writeFileSync(overrideFile, '{\r\n  "presets": {}\r\n}\r\n');
+  const paths = {
+    overrideFile,
+    profilesDir: join(dir, "router-profiles"),
+    versionsDir: join(dir, "router-profiles", "versions"),
+    baselineFile: join(dir, "router-profiles", "baseline", "opencode-model-router.overrides.jsonc"),
+    lockFile: join(dir, "router-profiles", ".router-tune.lock"),
+  };
+  mkdirSync(paths.profilesDir, { recursive: true });
+  writeFileSync(paths.lockFile, "held");
+  assert.throws(() => applyPlan({
+    paths,
+    plan: {
+      preset: "mix-lock-q10", tier: "medium", pct: 10,
+      tierConfig: { model: "opencode-go/glm-5.3", costRatio: 2 },
+      presetBody: { fast: { model: "a" }, medium: { model: "opencode-go/glm-5.3" }, heavy: { model: "c" } },
+      fallbackMapping: {},
+      baseline: { blendUsd: 0.39, costRatio: 2 },
+    },
+    catalog,
+    stamp: "20261213-110002",
+  }), /lock/i);
+});
+
+test("does not stack a second -free suffix onto an already-free catalog id", () => {
+  const freeCatalog = { models: [{ provider: "opencode", id: "hy4-flash-free", configId: "opencode/hy4-flash-free" }] };
+  const badPlan = { ...plan, tierConfig: { model: "opencode/hy4-flash-free-free", costRatio: 2 } };
+  const errors = validateCandidate({ text: "{}", plan: badPlan, catalog: freeCatalog, before: "{}" });
+  assert.ok(errors.some((e) => /catalog/i.test(e)));
+});

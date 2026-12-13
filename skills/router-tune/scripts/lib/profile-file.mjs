@@ -1,4 +1,4 @@
-﻿import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, unlinkSync, writeFileSync } from "node:fs";
+﻿import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync, unlinkSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { parseJsonc } from "./jsonc.mjs";
 
@@ -284,7 +284,7 @@ function resolvesInCatalog(model, catalog) {
   const { provider, id, parts } = providerAndId(model);
   if (parts.length !== 2) return false;
   return (catalog?.models ?? []).some((entry) => entry.provider === provider
-    && (entry.id === id || `${entry.id}-free` === id));
+    && (entry.id === id || (!entry.id.endsWith("-free") && `${entry.id}-free` === id)));
 }
 
 export function validateCandidate({ text, plan, catalog, before }) {
@@ -334,36 +334,113 @@ export function validateCandidate({ text, plan, catalog, before }) {
   return errors;
 }
 
-export function applyPlan({ paths, plan, catalog, stamp }) {
-  const file = paths.overrideFile;
-  const existed = existsSync(file);
-  const before = existed ? readFileSync(file, "utf8") : "{\r\n}\r\n";
-  const backup = snapshot(file, paths.versionsDir, stamp, plan.preset);
-
-  // First run only: remember what the repository looked like before this skill
-  // existed, so revert is always possible from a known-good state.
-  const baselineDir = dirname(paths.baselineFile);
-  const absentMarker = join(baselineDir, "absent");
-  if (!existsSync(paths.baselineFile) && !existsSync(absentMarker)) {
-    mkdirSync(baselineDir, { recursive: true });
-    if (existed) copyFileSync(file, paths.baselineFile);
-    else writeFileSync(absentMarker, "the override file did not exist when the baseline was captured\n", "utf8");
-  }
-
-  let text = ensureRegions(before);
-  text = replaceRegion(text, "presets", renderPresetEntry(plan.preset, plan.presetBody));
-  text = replaceRegion(text, "fallback", renderFallbackEntry(plan.preset, plan.fallbackMapping));
-
-  atomicWrite(file, text);
-
-  const errors = validateCandidate({ text, plan, catalog, before: ensureRegions(before) });
-  if (errors.length > 0) {
-    if (backup) copyFileSync(backup, file);
-    else unlinkSync(file);
-    throw new Error(`write rejected: ${errors.join("; ")}`);
-  }
-
-  return { file, backup };
+function readRegionEntries(text, name) {
+  const found = findRegion(text, name);
+  if (!found) return {};
+  const interior = text.slice(found.openEnd, found.closeStart).trim();
+  if (!interior) return {};
+  return parseJsonc(`{${interior}}`) ?? {};
 }
 
+function renderRegion(name, entries, eol) {
+  return Object.keys(entries).sort().map((key) => (name === "presets"
+    ? renderPresetEntry(key, entries[key], eol)
+    : renderFallbackEntry(key, entries[key], eol))).join("");
+}
+
+function canonical(value) {
+  if (Array.isArray(value)) return value.map(canonical);
+  if (value && typeof value === "object") {
+    const out = {};
+    for (const key of Object.keys(value).sort()) out[key] = canonical(value[key]);
+    return out;
+  }
+  return value;
+}
+
+// Stronger than a byte comparison: every key that existed before must still
+// exist, unchanged, apart from the managed names this run adds.
+export function assertPreserved(beforeText, afterText, managedName) {
+  const strip = (text) => {
+    let doc;
+    try { doc = parseJsonc(text); } catch { return null; }
+    const copy = canonical(doc ?? {});
+    if (copy.presets && managedName in copy.presets) delete copy.presets[managedName];
+    if (copy.fallback?.presets && managedName in copy.fallback.presets) delete copy.fallback.presets[managedName];
+    // Regions the skill had to create are structural, not user content.
+    if (copy.presets && Object.keys(copy.presets).length === 0) delete copy.presets;
+    if (copy.fallback?.presets && Object.keys(copy.fallback.presets).length === 0) delete copy.fallback.presets;
+    if (copy.fallback && Object.keys(copy.fallback).length === 0) delete copy.fallback;
+    return JSON.stringify(copy);
+  };
+  const before = strip(beforeText);
+  const after = strip(afterText);
+  if (before === null || after === null) return [];
+  return before === after ? [] : ["hand-written content outside the managed regions changed"];
+}
+
+const LOCK_STALE_MS = 10 * 60 * 1000;
+
+function acquireLock(lockFile) {
+  if (!lockFile) return () => {};
+  mkdirSync(dirname(lockFile), { recursive: true });
+  try {
+    writeFileSync(lockFile, `${process.pid} ${new Date().toISOString()}`, { flag: "wx" });
+  } catch (error) {
+    if (error.code !== "EEXIST") throw error;
+    let stale = false;
+    try { stale = Date.now() - statSync(lockFile).mtimeMs > LOCK_STALE_MS; } catch { stale = true; }
+    if (!stale) throw new Error(`another router-tune run holds the lock: ${lockFile}`);
+    unlinkSync(lockFile);
+    writeFileSync(lockFile, `${process.pid} ${new Date().toISOString()}`, { flag: "wx" });
+  }
+  return () => { try { unlinkSync(lockFile); } catch { /* already released */ } };
+}
+
+export function applyPlan({ paths, plan, catalog, stamp }) {
+  const file = paths.overrideFile;
+  const release = acquireLock(paths.lockFile ?? join(paths.profilesDir, ".router-tune.lock"));
+
+  try {
+    const existed = existsSync(file);
+    const before = existed ? readFileSync(file, "utf8") : "{\r\n}\r\n";
+    const backup = snapshot(file, paths.versionsDir, stamp, plan.preset);
+
+    const baselineDir = dirname(paths.baselineFile);
+    const absentMarker = join(baselineDir, "absent");
+    if (!existsSync(paths.baselineFile) && !existsSync(absentMarker)) {
+      mkdirSync(baselineDir, { recursive: true });
+      if (existed) copyFileSync(file, paths.baselineFile);
+      else writeFileSync(absentMarker, "the override file did not exist when the baseline was captured\n", "utf8");
+    }
+
+    const baselineText = ensureRegions(before);
+    const eol = detectEol(baselineText);
+
+    // Accumulate: a second profile must never erase the first.
+    const presets = readRegionEntries(baselineText, "presets");
+    presets[plan.preset] = plan.presetBody;
+    const fallbacks = readRegionEntries(baselineText, "fallback");
+    fallbacks[plan.preset] = plan.fallbackMapping ?? {};
+
+    let text = replaceRegion(baselineText, "presets", renderRegion("presets", presets, eol));
+    text = replaceRegion(text, "fallback", renderRegion("fallback", fallbacks, eol));
+
+    atomicWrite(file, text);
+
+    const written = readFileSync(file, "utf8");
+    const errors = validateCandidate({ text: written, plan, catalog, before: baselineText });
+    errors.push(...assertPreserved(before, written, plan.preset));
+
+    if (errors.length > 0) {
+      if (backup) atomicWrite(file, readFileSync(backup, "utf8"));
+      else if (existsSync(file)) unlinkSync(file);
+      throw new Error(`write rejected: ${errors.join("; ")}`);
+    }
+
+    return { file, backup };
+  } finally {
+    release();
+  }
+}
 

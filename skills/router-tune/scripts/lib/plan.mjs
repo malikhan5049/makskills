@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { selectWinner } from "./rank.mjs";
+import { selectWinner, rankOf } from "./rank.mjs";
 
 const TIERS = ["fast", "medium", "heavy"];
 
@@ -69,6 +69,9 @@ export function buildPlan(input) {
   const baseline = models.find((m) => m.id === baselineId && m.provider === baselineProvider)
     ?? models.find((m) => m.id === baselineId);
   if (!baseline) throw new Error(`baseline model not in catalog: ${baselineTier.model}`);
+  if (rankOf(rows, baselineId) === -1) {
+    throw new Error(`baseline model is not ranked: ${baselineId}. Add it to references/quality-ranking.md before planning.`);
+  }
 
   const selection = selectWinner({ models, baseline, pct, focus, rows });
   const existing = Object.keys(presets);
@@ -79,7 +82,7 @@ export function buildPlan(input) {
       request,
       preset: presetName({ focus, pct, existing }),
       rungs: selection.rungs,
-      baseline: { configId: baseline.configId, blendUsd: baseline.blendUsd },
+      baseline: { configId: baseline.configId, blendUsd: baseline.blendUsd, costRatio: Number(baselineTier.costRatio ?? 2) },
       pct,
       focus,
       catalogFetchedAt,
@@ -117,10 +120,16 @@ export function buildPlan(input) {
     focus,
     catalogFetchedAt,
     catalogSha256,
-    baseline: { configId: baseline.configId, blendUsd: baseline.blendUsd },
+    baseline: { configId: baseline.configId, blendUsd: baseline.blendUsd, costRatio: baseRatio },
+    winner: {
+      configId: winner.configId,
+      blendUsd: winner.blendUsd,
+      deltaPct: Math.round((winner.blendUsd / baseline.blendUsd - 1) * 1000) / 10,
+      burnPct: winner.monthlyUsage ? Math.round((winner.blendUsd / winner.monthlyUsage) * 10000) / 100 : null,
+    },
     tierConfig,
     presetBody,
-    fallbackMapping: { opencode: ["myopencode-go"], "opencode-go": ["myopencode-go"] },
+    fallbackMapping: fallbackPresets?.[activePreset] ?? { opencode: [activePreset], "opencode-go": [activePreset] },
     activate: `/preset ${preset}`,
     reset: `/preset ${activePreset}`,
     warnings: [],

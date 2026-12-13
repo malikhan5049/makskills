@@ -86,3 +86,16 @@ test("excludes models that train on your data", () => {
   const out = selectWinner({ models, baseline: models[0], pct: 200, focus: "general", rows: trainRows });
   assert.equal(out.winner, undefined);
 });
+
+test("excludes models whose privacy flags are unknown", () => {
+  const models = [
+    model("deepseek-v4.1-flash", 0.15, 0.6, { training: false }),
+    model("opaque", 0.1, 0.2, { trainingKnown: false }),
+  ];
+  const rows2 = parseRankingTable(`| id | rank | ui | general |
+| --- | --- | --- | --- |
+| deepseek-v4.1-flash | 50 | 0 | 0 |
+| opaque | 90 | 0 | 0 |`);
+  const out = selectWinner({ models, baseline: models[0], pct: 300, focus: "general", rows: rows2 });
+  assert.equal(out.winner, undefined);
+});

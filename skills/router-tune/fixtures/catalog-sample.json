@@ -13,7 +13,7 @@
       "family": "deepseek",
       "release_date": "2026-10-01",
       "cost": { "text": { "input": { "price": 0.12 }, "output": { "price": 0.48 } } },
-      "go": { "monthly_usage": { "go": 15, "go-plus": 30 } }
+      "go": { "monthly_usage": { "go": 15, "go-plus": 30 }, "training": false, "zdr": true }
     },
     {
       "id": "glm-5.3",
@@ -27,7 +27,7 @@
       "family": "glm",
       "release_date": "2026-11-01",
       "cost": { "text": { "input": { "price": 0.56 }, "output": { "price": 1.76 } } },
-      "go": { "monthly_usage": { "go": 60, "go-plus": 120 } }
+      "go": { "monthly_usage": { "go": 60, "go-plus": 120 }, "training": false, "zdr": true }
     },
     {
       "id": "hy4-flash-free",

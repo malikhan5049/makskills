@@ -82,3 +82,38 @@ test("a cheaper winner keeps its tier band instead of dropping below the free ti
   });
   assert.equal(plan.tierConfig.costRatio, 2);
 });
+
+test("plan carries the baseline costRatio so the gate can use it", () => {
+  const models = [M("deepseek-v4.1-flash", 0.12, 0.48), M("glm-5.3-flash", 0.15, 0.5)];
+  const rows = [{ id: "deepseek-v4.1-flash", rank: 50, focusWeights: {} }, { id: "glm-5.3-flash", rank: 60, focusWeights: {} }];
+  const p = buildPlan({
+    request: "x", focus: "ui", pct: 40, tier: "medium",
+    activePreset: "myopencode-mix", presets: { "myopencode-mix": base }, fallbackPresets: {},
+    models, rows, catalogFetchedAt: "t", catalogSha256: "abc",
+  });
+  assert.equal(p.baseline.costRatio, 2);
+  assert.equal(typeof p.winner.blendUsd, "number");
+  assert.equal(typeof p.winner.deltaPct, "number");
+});
+
+test("refuses to plan when the baseline is not in the ranking table", () => {
+  const models = [M("unknown-model", 0.12, 0.48)];
+  assert.throws(() => buildPlan({
+    request: "x", focus: "ui", pct: 10, tier: "medium",
+    activePreset: "myopencode-mix",
+    presets: { "myopencode-mix": { ...base, medium: { model: "opencode-go/unknown-model", costRatio: 2 } } },
+    fallbackPresets: {}, models, rows: [], catalogFetchedAt: "t", catalogSha256: "abc",
+  }), /ranked/);
+});
+
+test("fallback target comes from the baseline preset, not a literal", () => {
+  const models = [M("deepseek-v4.1-flash", 0.12, 0.48), M("glm-5.3-flash", 0.15, 0.5)];
+  const rows = [{ id: "deepseek-v4.1-flash", rank: 50, focusWeights: {} }, { id: "glm-5.3-flash", rank: 60, focusWeights: {} }];
+  const p = buildPlan({
+    request: "x", focus: "ui", pct: 40, tier: "medium",
+    activePreset: "myopencode-mix", presets: { "myopencode-mix": base },
+    fallbackPresets: { "myopencode-mix": { opencode: ["custom-go"] } },
+    models, rows, catalogFetchedAt: "t", catalogSha256: "abc",
+  });
+  assert.deepEqual(p.fallbackMapping.opencode, ["custom-go"]);
+});

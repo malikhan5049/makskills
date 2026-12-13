@@ -1,6 +1,8 @@
-import { test } from "node:test";
+﻿import { test } from "node:test";
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readFileSync, mkdtempSync, mkdirSync, writeFileSync, existsSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { dispatch } from "./profile.mjs";
 import { normalizeItems } from "./lib/catalog.mjs";
 
@@ -71,3 +73,25 @@ test("parses the percentage from the request when --pct is absent", async () => 
   assert.equal(out.code, 0);
   assert.equal(JSON.parse(out.stdout).pct, 30);
 });
+
+test("revert refuses while one of this repo's presets is active", async () => {
+  const repo = mkdtempSync(join(tmpdir(), "rt-rev-"));
+  mkdirSync(join(repo, ".opencode", "router-profiles", "baseline"), { recursive: true });
+  writeFileSync(join(repo, ".opencode", "opencode-model-router.overrides.jsonc"),
+    '{\r\n  "presets": { "mix-x-q10": { "fast": { "model": "a" } } }\r\n}\r\n');
+  writeFileSync(join(repo, ".opencode", "router-profiles", "baseline", "absent"), "absent\n");
+  const out = await dispatch(["revert"], { ...fixtureDeps, repoRoot: repo, stateOverride: { activePreset: "mix-x-q10" } });
+  assert.equal(out.code, 3);
+  assert.match(out.stderr, /\/preset/);
+});
+
+test("revert removes the override file when none existed before", async () => {
+  const repo = mkdtempSync(join(tmpdir(), "rt-rev2-"));
+  mkdirSync(join(repo, ".opencode", "router-profiles", "baseline"), { recursive: true });
+  writeFileSync(join(repo, ".opencode", "opencode-model-router.overrides.jsonc"), "{\r\n}\r\n");
+  writeFileSync(join(repo, ".opencode", "router-profiles", "baseline", "absent"), "absent\n");
+  const out = await dispatch(["revert"], { ...fixtureDeps, repoRoot: repo, stateOverride: {} });
+  assert.equal(out.code, 0);
+  assert.equal(existsSync(join(repo, ".opencode", "opencode-model-router.overrides.jsonc")), false);
+});
+

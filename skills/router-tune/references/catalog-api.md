@@ -23,6 +23,9 @@ Both return OpenAI's list shape: `{ "object": "list", "data": [ ... ] }`.
 | `cost.text.input.price` | USD per 1M input tokens. `0` means free. |
 | `cost.text.output.price` | USD per 1M output tokens. |
 | `go.monthly_usage.go` | The Go plan's monthly dollar allowance for that model, shown as burn, never used to gate. |
+| `go.training` | `true` when the provider trains on request data. Such a model is never selected. |
+| `go.zdr` | Whether the provider keeps no request data. Recorded; not used to gate. |
+| `go.limited_regions` | Region restrictions. Recorded; not used to gate. |
 | `release_date` | Final tie-break between equally ranked, equally priced models. |
 
 ## Blended price
@@ -49,6 +52,10 @@ leaving the account. The skill shows both.
 
 ## Known limitations
 
+- **Privacy flags only exist on the Go provider.** `opencode` items carry no `go` node, so their
+  training status is unknown. Unknown is treated like unsafe: such a model is never selected, which
+  means a paid tier is only ever filled from `opencode-go`. A free tier copied verbatim from an
+  existing preset is unaffected.
 - `cost.multipliers` raises the price during named windows (for example a 2x factor on weekday
   hours for `deepseek-v4.1-flash`). Selection ignores multipliers; the plan's price is the base price.
 - `go.monthly_usage` is an object keyed by plan (`go`, `go-plus`, `go-teams`); the skill reads `go`.
