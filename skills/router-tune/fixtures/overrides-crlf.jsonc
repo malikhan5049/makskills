@@ -1,0 +1,19 @@
+{
+  "activePreset": "myopencode-mix",
+  "presets": {
+    "myopencode-mix": {
+      // hand-tuned; do not touch
+      "fast": { "model": "opencode/hy4-flash-free", "costRatio": 1 },
+      "medium": {
+        "model": "opencode-go/deepseek-v4.1-flash",
+        "description": "see https://opencode.ai/docs for pricing"
+      },
+      "heavy": { "model": "opencode-go/glm-5.3", "costRatio": 8 }
+    }
+  },
+  "fallback": {
+    "presets": {
+      "myopencode-mix": { "opencode": ["myopencode-go"] }
+    }
+  }
+}
